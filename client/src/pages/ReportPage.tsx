@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { TrustGauge, getOfficialStatusMeta } from '../components/TrustGauge';
+import { useSettings } from '../context/SettingsContext';
 import {
   createPassport,
   extractApiError,
@@ -48,11 +49,16 @@ function formatTimestamp(iso: string): string {
 
 export function ReportPage() {
   const { id } = useParams<{ id: string }>();
+  const { settings } = useSettings();
   const [report, setReport] = useState<VerificationLogDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiDiagnosticError | null>(null);
-  const [explainLang, setExplainLang] = useState<'en' | 'ta'>('en');
+  const [explainLang, setExplainLang] = useState<'en' | 'ta'>(settings.defaultLanguage);
   const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    setExplainLang(settings.defaultLanguage);
+  }, [settings.defaultLanguage]);
 
   const [showMintModal, setShowMintModal] = useState(false);
   const [mintProductName, setMintProductName] = useState('');

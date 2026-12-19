@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
+import { useSettings } from '../context/SettingsContext';
 import {
   Box,
   ChevronLeft,
@@ -1843,7 +1844,7 @@ export function Viewer3D({
   onHotspotSelect,
   height = '520px',
   className = '',
-  autoRotate: initialAutoRotate = true,
+  autoRotate: initialAutoRotate,
   initialWireframe = false,
   initialExploded = false,
   showControls = true,
@@ -1851,22 +1852,28 @@ export function Viewer3D({
   title,
   compact = false,
 }: Viewer3DProps) {
+  const { settings } = useSettings();
   const normalizedType = normalizeModelType(modelType);
   const resolvedHotspots = useMemo(
     () => (hotspots && hotspots.length > 0 ? hotspots : DEFAULT_HOTSPOTS[normalizedType]),
     [hotspots, normalizedType],
   );
 
+  const effectiveAutoRotate =
+    initialAutoRotate !== undefined ? initialAutoRotate : settings.autoRotate3D;
+
   const defaultPinsVisible =
     initialShowHotspots !== undefined
       ? initialShowHotspots
       : customFileFormat
         ? false
-        : normalizedType !== 'shield' || Boolean(hotspots && hotspots.length > 0);
+        : normalizedType !== 'shield'
+          ? settings.showHotspots
+          : Boolean(hotspots && hotspots.length > 0);
 
   const [wireframe, setWireframe] = useState(initialWireframe);
   const [exploded, setExploded] = useState(initialExploded);
-  const [autoRotate, setAutoRotate] = useState(initialAutoRotate);
+  const [autoRotate, setAutoRotate] = useState(effectiveAutoRotate);
   const [pinsVisible, setPinsVisible] = useState(defaultPinsVisible);
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<'procedural' | 'glb'>(
@@ -1884,6 +1891,10 @@ export function Viewer3D({
     selectedHotspotId !== undefined ? selectedHotspotId : internalSelectedId;
   const activeHotspotIndex = resolvedHotspots.findIndex((h) => h.id === activeHotspotId);
   const activeHotspot = activeHotspotIndex >= 0 ? resolvedHotspots[activeHotspotIndex] : null;
+
+  useEffect(() => {
+    setAutoRotate(effectiveAutoRotate);
+  }, [effectiveAutoRotate]);
 
   useEffect(() => {
     setPinsVisible(defaultPinsVisible);

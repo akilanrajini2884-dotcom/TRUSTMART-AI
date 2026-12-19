@@ -4,7 +4,7 @@ import type { ViewerHotspot } from '../components/Viewer3D';
 const RAW_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000')
   .trim()
   .replace(/\/$/, '');
-const API_BASE_URL = /\/api(\/v\d+)?$/i.test(RAW_API_URL)
+export const API_BASE_URL = /\/api(\/v\d+)?$/i.test(RAW_API_URL)
   ? RAW_API_URL
   : `${RAW_API_URL}/api`;
 

@@ -30,6 +30,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { DemoModeDrawer } from '../components/DemoModeDrawer';
+import { useSettings } from '../context/SettingsContext';
 import {
   DEFAULT_HOTSPOTS,
   Viewer3D,
@@ -208,6 +209,7 @@ function detectModelFormat(filename: string): CustomModelFormat | null {
 
 export function ProductVerify() {
   const navigate = useNavigate();
+  const { settings } = useSettings();
   const [searchParams] = useSearchParams();
 
   // Studio Tab: Photo vs 3D Twin OR Universal 3D Model Upload
@@ -250,7 +252,11 @@ export function ProductVerify() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<ApiDiagnosticError | null>(null);
   const [verifyResult, setVerifyResult] = useState<VerifyProductResponse | null>(null);
-  const [autoOpenReport, setAutoOpenReport] = useState(false);
+  const [autoOpenReport, setAutoOpenReport] = useState(settings.autoNavigateToReport);
+
+  useEffect(() => {
+    setAutoOpenReport(settings.autoNavigateToReport);
+  }, [settings.autoNavigateToReport]);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [explainLang, setExplainLang] = useState<'en' | 'ta'>('en');
 
@@ -1072,6 +1078,8 @@ export function ProductVerify() {
             hotspots={selectedHotspots}
             selectedHotspotId={selectedHotspotId}
             onHotspotSelect={(zone) => setSelectedHotspotId(zone?.id ?? null)}
+            autoRotate={settings.autoRotate3D}
+            showHotspots={settings.showHotspots}
             height="500px"
             title={`${selectedProduct.modelName} — 3D CAD Twin`}
           />

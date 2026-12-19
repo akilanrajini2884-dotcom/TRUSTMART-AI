@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 
 export interface DemoModeDrawerProps {
   context: 'product' | 'certificate';
@@ -210,9 +211,14 @@ export function DemoModeDrawer({
   onLoadProductScenario,
   onLoadCertificateScenario,
 }: DemoModeDrawerProps) {
+  const { settings } = useSettings();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+
+  if (!settings.showDemoDrawer) {
+    return null;
+  }
 
   const runProductScenario = async (kind: 'genuine' | 'fake') => {
     setBusyAction(kind);

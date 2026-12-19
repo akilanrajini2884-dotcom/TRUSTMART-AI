@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,10 +8,12 @@ import {
   Menu,
   Moon,
   QrCode,
+  Settings,
   ShieldCheck,
   Sun,
   X,
 } from 'lucide-react';
+import { useSettings } from '../context/SettingsContext';
 
 interface NavItem {
   label: string;
@@ -49,47 +51,49 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isDark, setIsDark] = useState(() => {
-    try {
-      return localStorage.getItem('trustmark-theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
+  const { settings, toggleTheme, drawerOpen, openDrawer } = useSettings();
+  const isDark = settings.theme === 'dark';
   const { pathname } = useLocation();
   const passportActive = pathname.startsWith('/passport');
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('theme-dark', isDark);
-    try {
-      localStorage.setItem('trustmark-theme', isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage restrictions.
-    }
-  }, [isDark]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Brand Wordmark */}
-        <Link
-          to="/"
-          className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
-          onClick={() => setMobileOpen(false)}
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#16A34A] text-white shadow-sm shadow-emerald-700/25 transition-transform duration-200 group-hover:scale-105">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 font-display text-lg font-extrabold tracking-tight text-[#0F172A]">
-              <span>TRUSTMARK</span>
-              <span className="text-[#16A34A]">AI</span>
+        {/* Far Left: Settings Trigger + Brand Wordmark */}
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              openDrawer();
+            }}
+            title="Settings"
+            aria-label="Open settings"
+            aria-expanded={drawerOpen}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2EFE7] bg-[#F4F9F6] text-[#475569] shadow-sm transition hover:border-[#16A34A] hover:bg-[#E6F7EC] hover:text-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#16A34A]/25"
+          >
+            <Settings className="h-[18px] w-[18px]" />
+          </button>
+
+          <Link
+            to="/"
+            className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
+            onClick={() => setMobileOpen(false)}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#16A34A] text-white shadow-sm shadow-emerald-700/25 transition-transform duration-200 group-hover:scale-105">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-            <p className="hidden truncate text-[10px] font-medium text-[#64748B] sm:block">
-              Verify Authenticity. Detect Fraud. Build Digital Trust.
-            </p>
-          </div>
-        </Link>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 font-display text-lg font-extrabold tracking-tight text-[#0F172A]">
+                <span>TRUSTMARK</span>
+                <span className="text-[#16A34A]">AI</span>
+              </div>
+              <p className="hidden truncate text-[10px] font-medium text-[#64748B] sm:block">
+                Verify Authenticity. Detect Fraud. Build Digital Trust.
+              </p>
+            </div>
+          </Link>
+        </div>
 
         {/* Center: Clean Horizontal Nav Links */}
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
@@ -121,7 +125,7 @@ export function Navbar() {
         <div className="hidden items-center gap-2.5 lg:flex">
           <button
             type="button"
-            onClick={() => setIsDark((prev) => !prev)}
+            onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Light Mode' : 'Dark Mode'}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#475569] shadow-sm transition hover:border-[#CBEAD6] hover:bg-[#F4F9F6] hover:text-[#15803D]"
@@ -143,7 +147,7 @@ export function Navbar() {
         <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
-            onClick={() => setIsDark((prev) => !prev)}
+            onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-[#475569]"
           >

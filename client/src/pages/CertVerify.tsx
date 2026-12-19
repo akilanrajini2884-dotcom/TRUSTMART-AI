@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { DemoModeDrawer } from '../components/DemoModeDrawer';
 import { HeatmapCompare } from '../components/HeatmapCompare';
+import { useSettings } from '../context/SettingsContext';
 import {
   extractApiError,
   verifyCertificateFile,
@@ -109,8 +110,14 @@ function extractHolderName(item: VerifyCertificateResponse): string {
 }
 
 export function CertVerify() {
+  const navigate = useNavigate();
+  const { settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'single' | 'bulk'>('single');
-  const [privacyMask, setPrivacyMask] = useState(true);
+  const [privacyMask, setPrivacyMask] = useState(settings.privacyShieldDefault);
+
+  useEffect(() => {
+    setPrivacyMask(settings.privacyShieldDefault);
+  }, [settings.privacyShieldDefault]);
 
   const [singleFile, setSingleFile] = useState<File | null>(null);
   const [singlePreviewUrl, setSinglePreviewUrl] = useState<string | null>(null);
@@ -269,6 +276,9 @@ export function CertVerify() {
             : step,
         ),
       );
+      if (settings.autoNavigateToReport) {
+        navigate(`/report/${result.report.id}`);
+      }
     } catch (error) {
       const diag = extractApiError(error);
       setSingleError(diag);
