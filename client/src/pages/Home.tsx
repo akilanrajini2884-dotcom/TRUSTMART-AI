@@ -17,9 +17,9 @@ import {
   ScanLine,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Stamp,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import { Viewer3D } from '../components/Viewer3D';
 import {
@@ -66,26 +66,29 @@ function getVerdictMeta(status: VerificationStatus) {
       return {
         label: 'Safe to Buy',
         icon: CheckCircle2,
-        badgeClass: 'border-emerald-200 bg-[#ECFDF5] text-[#15803D]',
-        cardClass: 'border-emerald-200 bg-[#F0FDF4]',
-        barClass: 'bg-gradient-to-r from-[#16A34A] to-[#22C55E]',
+        badgeClass: 'status-verified',
+        cardClass:
+          'border-emerald-200 bg-emerald-50/75 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+        barClass: 'bg-[#10B981]',
       };
     case 'SUSPICIOUS':
       return {
         label: 'Suspicious',
         icon: AlertTriangle,
-        badgeClass: 'border-amber-200 bg-[#FFFBEB] text-amber-800',
-        cardClass: 'border-amber-200 bg-[#FFFBEB]/70',
-        barClass: 'bg-gradient-to-r from-amber-500 to-yellow-400',
+        badgeClass: 'status-suspicious',
+        cardClass:
+          'border-amber-200 bg-amber-50/75 dark:border-amber-500/30 dark:bg-amber-500/10',
+        barClass: 'bg-[#F59E0B]',
       };
     case 'HIGH_RISK':
     default:
       return {
         label: 'High Scam Risk',
         icon: ShieldAlert,
-        badgeClass: 'border-red-200 bg-[#FEF2F2] text-red-700',
-        cardClass: 'border-red-200 bg-[#FEF2F2]/80',
-        barClass: 'bg-gradient-to-r from-red-600 to-rose-400',
+        badgeClass: 'status-high-risk',
+        cardClass:
+          'border-rose-200 bg-rose-50/80 dark:border-rose-500/30 dark:bg-rose-500/10',
+        barClass: 'bg-[#EF4444]',
       };
   }
 }
@@ -203,42 +206,31 @@ export function Home() {
 
   const verdictMeta = scanResult ? getVerdictMeta(scanResult.analysis.status) : null;
   const VerdictIcon = verdictMeta?.icon ?? ShieldCheck;
+  const ringCircumference = 2 * Math.PI * 22;
+  const ringOffset = ringCircumference * (1 - stats.avgScore / 100);
 
   return (
     <div className="space-y-14 pb-10">
-      {/* SPLIT HERO SECTION */}
+      {/* BENTO-GRID HERO SECTION */}
       <section className="relative">
-        {/* Delicate Organic Pastel Green Radial Blobs */}
-        <div className="pointer-events-none absolute -right-12 -top-10 h-[380px] w-[380px] rounded-full bg-[#DCF5E4]/65 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-4 right-1/3 h-64 w-64 rounded-full bg-[#E6F7EC]/75 blur-3xl" />
+        {/* Diffused Ambient Cobalt & Cyan Glow */}
+        <div className="pointer-events-none absolute -right-12 -top-12 h-[380px] w-[380px] rounded-full bg-[#DBEAFE]/70 blur-3xl dark:bg-[#2563EB]/20" />
+        <div className="pointer-events-none absolute bottom-0 right-1/3 h-64 w-64 rounded-full bg-[#CFFAFE]/65 blur-3xl dark:bg-[#06B6D4]/15" />
 
         <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
-          {/* LEFT COLUMN: Clean Headline + CTAs + Trust Badges */}
+          {/* LEFT COLUMN: Bold Obsidian Headline + CTAs */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="mint-pill border border-[#CBEAD6]">
-              <Sparkles className="h-3.5 w-3.5 text-[#16A34A]" />
+            <div className="cobalt-pill">
+              <Zap className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
               <span>AI-Powered Authenticity &amp; Digital Trust</span>
             </div>
 
-            <div className="relative">
-              <h1 className="font-display text-5xl font-extrabold leading-[1.06] tracking-tight text-[#0F172A] sm:text-6xl">
+            <div>
+              <h1 className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-6xl">
                 Verify. Detect.{' '}
-                <span className="relative inline-block text-[#16A34A]">
-                  Trust.
-                  {/* Subtle playful green accent sparks matching FinWise reference */}
-                  <svg
-                    viewBox="0 0 36 36"
-                    className="absolute -right-9 -top-5 hidden h-9 w-9 text-[#4ADE80] sm:block"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M8 22L18 6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-                    <path d="M14 26L30 16" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-                    <path d="M16 32L31 30" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-                  </svg>
-                </span>
+                <span className="ai-gradient-text inline-block">Trust.</span>
               </h1>
-              <p className="mt-4 max-w-lg text-base leading-relaxed text-[#475569] sm:text-[17px]">
+              <p className="mt-4 max-w-lg text-base leading-relaxed text-[#475569] dark:text-[#94A3B8] sm:text-[17px]">
                 Verify physical products with 3D Digital Twins, detect tampered certificates
                 via ELA forensics, and block fake marketplace links before you pay.
               </p>
@@ -250,130 +242,148 @@ export function Home() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/verify/certificate" className="saas-btn-secondary px-6 py-3">
-                <FileSearch className="h-4 w-4 text-[#16A34A]" />
+                <FileSearch className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
                 <span>Check Certificate</span>
               </Link>
             </div>
 
-            {/* Trust Stats Badge Row */}
+            {/* Trust Badge Row */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <div className="flex -space-x-2.5">
                 {[
-                  { label: 'AP', bg: 'bg-[#16A34A] text-white' },
-                  { label: 'NK', bg: 'bg-sky-600 text-white' },
-                  { label: 'AW', bg: 'bg-slate-800 text-white' },
-                  { label: 'TM', bg: 'bg-[#DCF5E4] text-[#15803D]' },
+                  { label: 'AP', bg: 'bg-[#0F172A] text-white dark:bg-[#1E293B]' },
+                  { label: 'NK', bg: 'bg-[#2563EB] text-white' },
+                  { label: 'AW', bg: 'bg-[#06B6D4] text-white' },
+                  { label: 'TM', bg: 'bg-blue-100 text-[#1D4ED8] dark:bg-blue-500/20 dark:text-[#60A5FA]' },
                 ].map((av) => (
                   <span
                     key={av.label}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white font-mono text-[10px] font-bold shadow-sm ${av.bg}`}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F8FAFC] font-mono text-[10px] font-bold shadow-sm dark:border-[#070B14] ${av.bg}`}
                   >
                     {av.label}
                   </span>
                 ))}
               </div>
-              <div className="text-xs text-[#475569]">
-                <span className="font-semibold text-[#0F172A]">Multi-layer trust checks</span>{' '}
+              <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                  Multi-layer trust checks
+                </span>{' '}
                 for products, certificates &amp; links{' '}
-                <span className="inline-block h-2 w-2 rounded-full bg-[#22C55E] align-middle" />
+                <span className="inline-block h-2 w-2 rounded-full bg-[#2563EB] align-middle dark:bg-[#22D3EE]" />
               </div>
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Elevated White Floating Dashboard Card */}
+          {/* RIGHT COLUMN: Hero Dashboard Bento Card */}
           <div className="relative lg:col-span-7">
-            {/* Floating Mini Icon Badge */}
-            <div className="pointer-events-none absolute -right-3 -top-4 z-20 hidden h-12 w-12 items-center justify-center rounded-full border border-[#E2EFE7] bg-white text-[#16A34A] shadow-lg shadow-emerald-900/10 sm:flex">
+            <div className="pointer-events-none absolute -right-3 -top-4 z-20 hidden h-12 w-12 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white text-[#2563EB] shadow-lg shadow-slate-900/10 dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#22D3EE] sm:flex">
               <TrendingUp className="h-5 w-5" />
             </div>
 
             <div className="saas-card-elevated relative overflow-hidden p-5 sm:p-6">
-              {/* Mini Dashboard Top Chrome */}
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              {/* Top Chrome */}
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#1E293B]">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#16A34A] text-white">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-sm">
                     <ShieldCheck className="h-4 w-4" />
                   </span>
-                  <span className="font-display text-sm font-bold text-[#0F172A]">
+                  <span className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     Trust Dashboard &amp; Link Scanner
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F7EC] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#15803D]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
-                  Live Engine Ready
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] dark:bg-[#22D3EE]" />
+                  AI Engine Ready
                 </span>
               </div>
 
-              {/* Shield Preview + 4 Pastel Metric Mini-Cards */}
+              {/* 3D Shield + Cobalt-to-Cyan Trust Ring & Mini Metrics */}
               <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <Viewer3D
                     modelType="shield"
-                    height="196px"
+                    height="200px"
                     showControls={false}
                     showHotspots={false}
                     autoRotate
                     compact
-                    className="rounded-2xl border-[#E2EFE7]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 sm:col-span-7">
-                  <div className="rounded-2xl border border-emerald-100 bg-[#ECFDF5] p-3">
-                    <span className="text-[10px] font-semibold text-[#15803D]">
+                  {/* Avg Trust Score with Cobalt-to-Cyan AI Trust Ring */}
+                  <div className="col-span-2 flex items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-gradient-to-r from-blue-50/70 via-white to-cyan-50/70 p-3.5 dark:border-[#1E293B] dark:from-blue-500/10 dark:via-[#0F172A] dark:to-cyan-500/10">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#22D3EE]">
+                        AI Trust Index
+                      </span>
+                      <div className="mt-0.5 font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                        {stats.avgScore}%
+                      </div>
+                      <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                        Avg. score across scans
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 56 56" className="h-14 w-14 shrink-0 -rotate-90" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="heroTrustRing" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#2563EB" />
+                          <stop offset="100%" stopColor="#06B6D4" />
+                        </linearGradient>
+                      </defs>
+                      <circle
+                        cx="28"
+                        cy="28"
+                        r="22"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="6"
+                        className="text-slate-200 dark:text-[#1E293B]"
+                      />
+                      <circle
+                        cx="28"
+                        cy="28"
+                        r="22"
+                        fill="none"
+                        stroke="url(#heroTrustRing)"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                      />
+                    </svg>
+                  </div>
+
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50/80 p-3 dark:border-[#1E293B] dark:bg-[#070B14]/70">
+                    <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
                       Verified Items
                     </span>
-                    <div className="mt-1 font-display text-2xl font-extrabold text-[#0F172A]">
+                    <div className="mt-0.5 font-display text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
                       {stats.verifiedCount}
                     </div>
-                    <span className="text-[10px] text-emerald-700">Registry matched</span>
                   </div>
-                  <div className="rounded-2xl border border-sky-100 bg-[#EFF6FF] p-3">
-                    <span className="text-[10px] font-semibold text-sky-700">
-                      Tamper Checks
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-slate-50/80 p-3 dark:border-[#1E293B] dark:bg-[#070B14]/70">
+                    <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                      ELA &amp; Links
                     </span>
-                    <div className="mt-1 font-display text-2xl font-extrabold text-[#0F172A]">
-                      {stats.tamperChecks}
-                    </div>
-                    <span className="text-[10px] text-sky-700">ELA heatmaps</span>
-                  </div>
-                  <div className="rounded-2xl border border-violet-100 bg-[#F5F3FF] p-3">
-                    <span className="text-[10px] font-semibold text-violet-700">
-                      Link Audits
-                    </span>
-                    <div className="mt-1 font-display text-2xl font-extrabold text-[#0F172A]">
-                      {stats.linkAudits}
-                    </div>
-                    <span className="text-[10px] text-violet-700">Scam screening</span>
-                  </div>
-                  <div className="rounded-2xl border border-amber-100 bg-[#FFFBEB] p-3">
-                    <span className="text-[10px] font-semibold text-amber-700">
-                      Avg. Trust Score
-                    </span>
-                    <div className="mt-1 font-display text-2xl font-extrabold text-[#0F172A]">
-                      {stats.avgScore}%
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-amber-200/70">
-                      <div
-                        className="h-full rounded-full bg-[#16A34A]"
-                        style={{ width: `${stats.avgScore}%` }}
-                      />
+                    <div className="mt-0.5 font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {stats.tamperChecks + stats.linkAudits}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Pre-Purchase Link Scanner Form */}
-              <div className="rounded-2xl border border-[#E2EFE7] bg-[#F6FBF8] p-4">
+              {/* Pre-Purchase Link Scanner Widget */}
+              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1E293B] dark:bg-[#070B14]/80">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="mint-icon-circle h-8 w-8">
+                    <div className="cobalt-icon-circle h-8 w-8 rounded-xl">
                       <ScanLine className="h-4 w-4" />
                     </div>
                     <div>
-                      <h2 className="font-display text-sm font-bold text-[#0F172A]">
+                      <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                         Pre-Purchase Link Scanner
                       </h2>
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                         Paste any Amazon, Flipkart, Meesho, or Instagram store URL
                       </p>
                     </div>
@@ -382,14 +392,14 @@ export function Home() {
                     <button
                       type="button"
                       onClick={() => applySample('safe')}
-                      className="rounded-full border border-emerald-200 bg-[#ECFDF5] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#15803D] transition hover:bg-[#DCF5E4]"
+                      className="status-verified rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition hover:opacity-85"
                     >
                       Safe Demo
                     </button>
                     <button
                       type="button"
                       onClick={() => applySample('scam')}
-                      className="rounded-full border border-red-200 bg-[#FEF2F2] px-2.5 py-1 font-mono text-[10px] font-semibold text-red-700 transition hover:bg-red-100"
+                      className="status-high-risk rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition hover:opacity-85"
                     >
                       Scam Demo
                     </button>
@@ -457,14 +467,14 @@ export function Home() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B]">
-                      <Globe className="h-3.5 w-3.5 text-[#16A34A]" />
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                      <Globe className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
                       Checks domain, HTTPS &amp; MRP anomalies
                     </span>
                     <button
                       type="submit"
                       disabled={isScanning}
-                      className="saas-btn-primary px-4 py-2 text-xs"
+                      className="saas-btn-cobalt px-4 py-2 text-xs"
                     >
                       {isScanning ? (
                         <>
@@ -483,9 +493,9 @@ export function Home() {
 
                 {/* Diagnostic Error */}
                 {scanError && (
-                  <div className="mt-3 rounded-xl border border-red-200 bg-[#FEF2F2] p-3 text-xs text-red-800">
+                  <div className="status-high-risk mt-3 rounded-xl border p-3 text-xs">
                     <div className="flex items-start gap-2">
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                       <div>
                         <p className="font-semibold">Link Scan Unavailable</p>
                         <p className="mt-0.5">{scanError.message}</p>
@@ -505,39 +515,39 @@ export function Home() {
                           <VerdictIcon className="h-3.5 w-3.5" />
                           {verdictMeta.label}
                         </span>
-                        <span className="font-mono text-[11px] text-[#475569]">
+                        <span className="font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           {scanResult.analysis.domain}
                         </span>
                         {scanResult.analysis.discountPercent !== null && (
-                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0F172A]">
+                          <span className="rounded-full border border-[#E2E8F0] bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#0F172A] dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#F8FAFC]">
                             {scanResult.analysis.discountPercent}% vs MRP
                           </span>
                         )}
                       </div>
                       <div className="text-right">
-                        <span className="font-display text-xl font-extrabold text-[#0F172A]">
+                        <span className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                           {scanResult.analysis.trustScore}
                         </span>
-                        <span className="text-xs text-[#64748B]">/100</span>
+                        <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">/100</span>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/80">
+                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white/80 dark:bg-slate-800">
                       <div
                         className={`h-full rounded-full transition-all duration-700 ${verdictMeta.barClass}`}
                         style={{ width: `${scanResult.analysis.trustScore}%` }}
                       />
                     </div>
 
-                    <ul className="mt-3 space-y-1 text-xs text-[#334155]">
+                    <ul className="mt-3 space-y-1 text-xs text-[#334155] dark:text-slate-200">
                       {scanResult.analysis.findings.slice(0, 4).map((finding, idx) => {
                         const isRedFlag = scanResult.analysis.redFlags.includes(finding);
                         return (
                           <li key={idx} className="flex items-start gap-2">
                             {isRedFlag ? (
-                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
                             ) : (
-                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#10B981]" />
                             )}
                             <span>{finding}</span>
                           </li>
@@ -545,9 +555,9 @@ export function Home() {
                       })}
                     </ul>
 
-                    <div className="mt-3 rounded-lg border border-slate-200/80 bg-white/90 p-2.5">
+                    <div className="mt-3 rounded-lg border border-[#E2E8F0] bg-white/95 p-2.5 dark:border-[#1E293B] dark:bg-[#0F172A]">
                       <div className="mb-1 flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-semibold uppercase text-[#15803D]">
+                        <span className="font-mono text-[10px] font-semibold uppercase text-[#2563EB] dark:text-[#22D3EE]">
                           AI Explanation
                         </span>
                         <div className="flex gap-1">
@@ -556,8 +566,8 @@ export function Home() {
                             onClick={() => setExplainLang('en')}
                             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                               explainLang === 'en'
-                                ? 'bg-[#E6F7EC] text-[#15803D]'
-                                : 'text-[#64748B] hover:text-[#0F172A]'
+                                ? 'bg-[#2563EB] text-white'
+                                : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8]'
                             }`}
                           >
                             EN
@@ -567,28 +577,28 @@ export function Home() {
                             onClick={() => setExplainLang('ta')}
                             className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                               explainLang === 'ta'
-                                ? 'bg-[#E6F7EC] text-[#15803D]'
-                                : 'text-[#64748B] hover:text-[#0F172A]'
+                                ? 'bg-[#2563EB] text-white'
+                                : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8]'
                             }`}
                           >
                             TA
                           </button>
                         </div>
                       </div>
-                      <p className="text-xs leading-relaxed text-[#475569]">
+                      <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                         {explainLang === 'en'
                           ? scanResult.report.aiExplanationEn
                           : scanResult.report.aiExplanationTa}
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-xs">
-                      <span className="font-mono text-[10px] text-[#64748B]">
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-xs dark:border-[#1E293B]">
+                      <span className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                         Report: {scanResult.report.id.slice(0, 12)}…
                       </span>
                       <Link
                         to={`/report/${scanResult.report.id}`}
-                        className="inline-flex items-center gap-1 font-semibold text-[#15803D] hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline dark:text-[#22D3EE]"
                       >
                         <span>Open Full Report</span>
                         <ExternalLink className="h-3 w-3" />
@@ -608,16 +618,16 @@ export function Home() {
           <Link
             key={title}
             to={to}
-            className="group flex items-center gap-4 rounded-2xl border border-[#E2EFE7] bg-[#F4F9F6] p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B9E4C9] hover:bg-white hover:shadow-elevated"
+            className="saas-card group flex items-center gap-4 p-5 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_16px_40px_-14px_rgba(37,99,235,0.16)] dark:hover:border-blue-500/40"
           >
-            <div className="mint-icon-circle h-12 w-12 transition-transform duration-200 group-hover:scale-105">
+            <div className="cobalt-icon-circle h-12 w-12 transition-transform duration-200 group-hover:scale-105">
               <Icon className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-display text-[15px] font-bold text-[#0F172A]">
+              <h3 className="font-display text-[15px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 {title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+              <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
                 {description}
               </p>
             </div>
@@ -625,83 +635,63 @@ export function Home() {
         ))}
       </section>
 
-      {/* MISSION / VISION / ABOUT TRUSTMARK AI SECTION */}
-      <section className="rounded-3xl border border-[#E2EFE7] bg-[#F6FBF8] p-6 sm:p-10">
+      {/* MISSION / VISION SECTION */}
+      <section className="saas-card p-6 sm:p-10">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          {/* Left Headline */}
           <div className="space-y-4 lg:col-span-4">
-            <span className="mint-pill border border-[#CBEAD6]">About TRUSTMARK AI</span>
-            <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#0F172A] sm:text-4xl">
+            <span className="cobalt-pill">About TRUSTMARK AI</span>
+            <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-4xl">
               Take Control of Your{' '}
-              <span className="relative inline-block text-[#16A34A]">
-                Digital Trust
-                <svg
-                  viewBox="0 0 220 14"
-                  className="mt-0.5 h-3 w-full text-[#86EFAC]"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 10C62 3 158 3 217 10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
+              <span className="ai-gradient-text inline-block">Digital Trust</span>
             </h2>
-            <p className="text-sm leading-relaxed text-[#475569]">
+            <p className="text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
               TRUSTMARK AI gives everyday shoppers, HR teams, and students clear, explainable
               evidence to spot counterfeits and forged documents in seconds.
             </p>
             <Link
               to="/reports"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#15803D] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2563EB] hover:underline dark:text-[#22D3EE]"
             >
               <span>Browse Verification Reports</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          {/* Center Soft Green Target / Trust Emblem */}
           <div className="flex items-center justify-center lg:col-span-3">
-            <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-gradient-to-br from-[#DCF5E4] to-white shadow-inner">
-              <div className="flex h-36 w-36 items-center justify-center rounded-full bg-gradient-to-br from-[#22C55E] to-[#16A34A] shadow-lg shadow-emerald-600/25">
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white shadow-sm">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16A34A] text-white shadow-md">
-                    <ShieldCheck className="h-7 w-7" />
-                  </div>
+            <div className="relative flex h-44 w-44 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-cyan-50 shadow-inner dark:from-blue-500/20 dark:to-cyan-500/10">
+              <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-[#2563EB] to-[#06B6D4] shadow-glow-cobalt">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-sm dark:bg-[#0F172A]">
+                  <ShieldCheck className="h-9 w-9 text-[#2563EB] dark:text-[#22D3EE]" />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Right Stacked Mission / Vision Cards */}
           <div className="space-y-4 lg:col-span-5">
-            <div className="flex items-start gap-4 rounded-2xl border border-[#E2EFE7] bg-white p-5 shadow-sm">
-              <div className="mint-icon-circle h-11 w-11">
+            <div className="flex items-start gap-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1E293B] dark:bg-[#070B14]/70">
+              <div className="cobalt-icon-circle h-11 w-11 rounded-xl">
                 <Rocket className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Our Mission
                 </h3>
-                <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                <p className="mt-1 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   To make AI-powered counterfeit and document tamper detection simple,
                   explainable, and accessible to every buyer before they pay.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-4 rounded-2xl border border-[#E2EFE7] bg-white p-5 shadow-sm">
-              <div className="mint-icon-circle h-11 w-11">
+            <div className="flex items-start gap-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1E293B] dark:bg-[#070B14]/70">
+              <div className="cobalt-icon-circle h-11 w-11 rounded-xl">
                 <Binoculars className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-[#0F172A]">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Our Vision
                 </h3>
-                <p className="mt-1 text-sm leading-relaxed text-[#475569]">
+                <p className="mt-1 text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8]">
                   A digital marketplace where every genuine product and credential carries
                   verifiable, privacy-first cryptographic proof.
                 </p>

@@ -114,7 +114,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [isPwaInstalled, setIsPwaInstalled] = useState<boolean>(() => checkIsStandalone());
 
   useEffect(() => {
-    document.documentElement.classList.toggle('theme-dark', settings.theme === 'dark');
+    const isDark = settings.theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.classList.remove('theme-dark');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#070B14' : '#2563EB');
+    }
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
       localStorage.setItem(LEGACY_THEME_KEY, settings.theme);

@@ -7,42 +7,49 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #ffffff;
-    color: #0f172a;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   body {
     background-image:
-      radial-gradient(circle at 92% 6%, rgba(187, 247, 208, 0.38), transparent 36%),
-      radial-gradient(circle at 8% 4%, rgba(230, 247, 236, 0.48), transparent 32%);
+      radial-gradient(circle at 86% 4%, rgba(219, 234, 254, 0.65), transparent 36%),
+      radial-gradient(circle at 14% 8%, rgba(207, 250, 254, 0.5), transparent 34%);
     background-repeat: no-repeat;
   }
 
-  /* Optional user-toggled dark mode (light green & white remains default) */
-  html.theme-dark {
-    filter: invert(0.93) hue-rotate(180deg);
-    background-color: #0b1116;
+  html.dark,
+  html.dark body {
+    background-color: #070b14;
+    color: #f8fafc;
+    background-image:
+      radial-gradient(circle at 86% 4%, rgba(37, 99, 235, 0.16), transparent 38%),
+      radial-gradient(circle at 12% 10%, rgba(6, 182, 212, 0.12), transparent 35%);
   }
 
-  html.theme-dark img,
-  html.theme-dark video,
-  html.theme-dark canvas {
-    filter: invert(1) hue-rotate(180deg);
+  html.dark select option {
+    background-color: #0f172a;
+    color: #f8fafc;
   }
 }
 
 @layer components {
   .saas-card {
-    @apply rounded-2xl border border-[#E2EFE7] bg-white shadow-sm transition-all duration-200;
+    @apply rounded-3xl border border-[#E2E8F0] bg-white shadow-[0_10px_35px_-15px_rgba(15,23,42,0.08)] transition-all duration-200 dark:border-[#1E293B] dark:bg-[#0F172A] dark:shadow-[0_10px_35px_-15px_rgba(0,0,0,0.6)];
   }
 
-  .saas-card-mint {
-    @apply rounded-2xl border border-[#E2EFE7] bg-[#F4F9F6] shadow-sm transition-all duration-200;
+  .saas-card-soft {
+    @apply rounded-3xl border border-[#E2E8F0] bg-slate-50/90 shadow-sm transition-all duration-200 dark:border-[#1E293B] dark:bg-[#0F172A]/80;
   }
 
   .saas-card-elevated {
-    @apply rounded-3xl border border-[#E2EFE7] bg-white shadow-elevated transition-all duration-300;
+    @apply rounded-3xl border border-[#E2E8F0] bg-white shadow-[0_16px_45px_-18px_rgba(15,23,42,0.12)] transition-all duration-300 dark:border-[#1E293B] dark:bg-[#0F172A] dark:shadow-[0_16px_45px_-18px_rgba(0,0,0,0.7)];
   }
 
   .glass-card {
@@ -50,30 +57,55 @@
   }
 
   .glass-card-glow {
-    @apply saas-card hover:border-[#B9E4C9] hover:shadow-elevated;
+    @apply saas-card hover:border-blue-200 hover:shadow-[0_16px_40px_-14px_rgba(37,99,235,0.16)] dark:hover:border-blue-500/40;
+  }
+
+  .ai-gradient-text {
+    @apply bg-gradient-to-r from-[#2563EB] to-[#06B6D4] bg-clip-text text-transparent dark:from-[#3B82F6] dark:to-[#22D3EE];
+  }
+
+  .ai-gradient-bg {
+    @apply bg-gradient-to-r from-[#2563EB] to-[#06B6D4];
+  }
+
+  .cobalt-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA];
+  }
+
+  .cobalt-icon-circle {
+    @apply flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-50 to-cyan-50 text-[#2563EB] ring-1 ring-blue-100 dark:from-blue-500/15 dark:to-cyan-500/15 dark:text-[#22D3EE] dark:ring-blue-500/25;
   }
 
   .cyber-badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-[#CBEAD6] bg-[#E6F7EC] px-3 py-1 font-mono text-[11px] font-semibold text-[#15803D];
-  }
-
-  .mint-pill {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-[#E6F7EC] px-3.5 py-1.5 text-xs font-semibold text-[#15803D];
-  }
-
-  .mint-icon-circle {
-    @apply flex shrink-0 items-center justify-center rounded-full bg-[#DCF5E4] text-[#16A34A];
+    @apply cobalt-pill font-mono text-[11px];
   }
 
   .saas-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#16A34A] px-5 py-2.5 text-sm font-semibold text-white shadow-glow-emerald transition-all duration-200 hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#F8FAFC] dark:text-[#0F172A] dark:hover:bg-white;
+  }
+
+  .saas-btn-cobalt {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] px-5 py-2.5 text-sm font-semibold text-white shadow-glow-cobalt transition-all duration-200 hover:from-[#1D4ED8] hover:to-[#0891B2] disabled:cursor-not-allowed disabled:opacity-55;
   }
 
   .saas-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#CBEAD6] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition-all duration-200 hover:border-[#16A34A] hover:bg-[#F4F9F6] hover:text-[#15803D] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition-all duration-200 hover:border-[#2563EB]/40 hover:bg-blue-50/50 hover:text-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-55 dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#F8FAFC] dark:hover:border-[#3B82F6]/50 dark:hover:bg-[#1E293B];
   }
 
   .saas-input {
-    @apply w-full rounded-xl border border-[#D8E8DE] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 outline-none transition focus:border-[#16A34A] focus:ring-4 focus:ring-[#16A34A]/10;
+    @apply w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 outline-none transition focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#F8FAFC] dark:placeholder-slate-500 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20;
+  }
+
+  /* Semantic Status Badges — Strict separation */
+  .status-verified {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300;
+  }
+
+  .status-suspicious {
+    @apply border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300;
+  }
+
+  .status-high-risk {
+    @apply border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300;
   }
 }

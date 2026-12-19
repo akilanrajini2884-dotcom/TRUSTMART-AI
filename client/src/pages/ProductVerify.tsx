@@ -122,7 +122,7 @@ function GhostOutlineSvg({ modelType }: { modelType: string }) {
       <svg viewBox="0 0 320 200" className="h-full w-full max-w-[340px]" fill="none">
         <path
           d="M36 138 L272 138 Q292 136 286 112 Q272 90 218 86 Q178 82 146 44 L120 52 Q96 78 62 66 Q44 58 34 86 Q28 118 36 138 Z"
-          stroke="#4ADE80"
+          stroke="#22D3EE"
           strokeWidth="2.5"
           strokeDasharray="7 5"
         />
@@ -132,7 +132,7 @@ function GhostOutlineSvg({ modelType }: { modelType: string }) {
           stroke="#22D3EE"
           strokeWidth="2"
         />
-        <text x="160" y="182" textAnchor="middle" fill="#4ADE80" fontSize="11" fontFamily="monospace">
+        <text x="160" y="182" textAnchor="middle" fill="#22D3EE" fontSize="11" fontFamily="monospace">
           ALIGN SIDE PROFILE &amp; SWOOSH
         </text>
       </svg>
@@ -143,12 +143,12 @@ function GhostOutlineSvg({ modelType }: { modelType: string }) {
     return (
       <svg viewBox="0 0 240 280" className="h-full w-full max-w-[240px]" fill="none">
         <rect x="82" y="12" width="76" height="54" rx="8" stroke="#22D3EE" strokeWidth="2" strokeDasharray="5 4" />
-        <rect x="52" y="64" width="136" height="152" rx="34" stroke="#4ADE80" strokeWidth="2.5" strokeDasharray="7 5" />
+        <rect x="52" y="64" width="136" height="152" rx="34" stroke="#22D3EE" strokeWidth="2.5" strokeDasharray="7 5" />
         <rect x="66" y="78" width="108" height="124" rx="24" stroke="#22D3EE" strokeWidth="1.5" />
         <rect x="188" y="102" width="18" height="32" rx="5" stroke="#f97316" strokeWidth="2" />
         <rect x="36" y="128" width="16" height="36" rx="4" stroke="#f97316" strokeWidth="2" />
         <rect x="82" y="214" width="76" height="52" rx="8" stroke="#22D3EE" strokeWidth="2" strokeDasharray="5 4" />
-        <text x="120" y="276" textAnchor="middle" fill="#4ADE80" fontSize="10" fontFamily="monospace">
+        <text x="120" y="276" textAnchor="middle" fill="#22D3EE" fontSize="10" fontFamily="monospace">
           ALIGN DIAL &amp; CROWN
         </text>
       </svg>
@@ -157,11 +157,11 @@ function GhostOutlineSvg({ modelType }: { modelType: string }) {
 
   return (
     <svg viewBox="0 0 280 220" className="h-full w-full max-w-[280px]" fill="none">
-      <rect x="40" y="28" width="200" height="148" rx="44" stroke="#4ADE80" strokeWidth="2.5" strokeDasharray="7 5" />
+      <rect x="40" y="28" width="200" height="148" rx="44" stroke="#22D3EE" strokeWidth="2.5" strokeDasharray="7 5" />
       <line x1="42" y1="84" x2="238" y2="84" stroke="#22D3EE" strokeWidth="2" strokeDasharray="6 4" />
-      <circle cx="140" cy="108" r="6" stroke="#4ADE80" strokeWidth="2" />
+      <circle cx="140" cy="108" r="6" stroke="#22D3EE" strokeWidth="2" />
       <rect x="116" y="168" width="48" height="10" rx="5" stroke="#22D3EE" strokeWidth="2" />
-      <text x="140" y="204" textAnchor="middle" fill="#4ADE80" fontSize="11" fontFamily="monospace">
+      <text x="140" y="204" textAnchor="middle" fill="#22D3EE" fontSize="11" fontFamily="monospace">
         ALIGN CASE, SEAM &amp; LED
       </text>
     </svg>
@@ -173,26 +173,26 @@ function getStatusBadge(status: VerificationStatus) {
     case 'VERIFIED':
       return {
         label: 'VERIFIED AUTHENTIC',
-        classes: 'border-emerald-200 bg-[#ECFDF5] text-[#15803D]',
-        bar: 'bg-gradient-to-r from-[#16A34A] to-[#22C55E]',
+        classes: 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-[#1D4ED8] dark:text-[#60A5FA]',
+        bar: 'bg-[#10B981]',
       };
     case 'SUSPICIOUS':
       return {
         label: 'SUSPICIOUS — INSPECT',
-        classes: 'border-amber-200 bg-[#FFFBEB] text-amber-800',
-        bar: 'bg-gradient-to-r from-amber-500 to-yellow-400',
+        classes: 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200',
+        bar: 'bg-[#F59E0B]',
       };
     case 'HIGH_RISK':
       return {
         label: 'HIGH COUNTERFEIT RISK',
-        classes: 'border-red-200 bg-[#FEF2F2] text-red-700',
-        bar: 'bg-gradient-to-r from-red-600 to-rose-400',
+        classes: 'border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300',
+        bar: 'bg-[#EF4444]',
       };
     case 'UNABLE_TO_VERIFY':
     default:
       return {
         label: 'UNABLE TO VERIFY',
-        classes: 'border-slate-200 bg-slate-100 text-slate-600',
+        classes: 'border-[#E2E8F0] dark:border-[#1E293B] bg-slate-100 dark:bg-[#1E293B] text-slate-600',
         bar: 'bg-slate-400',
       };
   }
@@ -731,27 +731,27 @@ export function ProductVerify() {
       {/* Header + Product Selector */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="mint-pill border border-[#CBEAD6]">
-            <Box className="h-3.5 w-3.5 text-[#16A34A]" />
+          <span className="cobalt-pill">
+            <Box className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
             <span>3D Verification Studio</span>
           </span>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A]">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
             3D Product Verification Studio
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
             Inspect the certified 3D Digital Twin on the left and run real-time AI authenticity analysis on your photo.
           </p>
         </div>
 
         <div className="flex flex-col gap-1.5 sm:min-w-[340px]">
           <div className="flex items-center justify-between text-[11px]">
-            <label htmlFor="product-select" className="font-mono font-semibold uppercase tracking-wider text-[#64748B]">
+            <label htmlFor="product-select" className="font-mono font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
               Reference Product
             </label>
             {catalogOffline ? (
-              <span className="font-mono font-semibold text-amber-700">Offline Reference Catalog</span>
+              <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">Offline Reference Catalog</span>
             ) : (
-              <span className="font-mono font-semibold text-[#15803D]">Synced with DB</span>
+              <span className="font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">Synced with DB</span>
             )}
           </div>
           <select
@@ -773,23 +773,23 @@ export function ProductVerify() {
       </div>
 
       {/* Selected Product Spec Strip */}
-      <div className="saas-card-mint flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[#475569]">
+      <div className="saas-card-soft flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[#475569] dark:text-[#94A3B8]">
           <span>
-            Brand: <strong className="text-[#0F172A]">{selectedProduct.brand}</strong>
+            Brand: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{selectedProduct.brand}</strong>
           </span>
           <span>
-            Category: <strong className="text-[#0F172A]">{selectedProduct.category}</strong>
+            Category: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{selectedProduct.category}</strong>
           </span>
           <span>
             MRP:{' '}
-            <strong className="font-mono text-[#15803D]">
+            <strong className="font-mono text-[#1D4ED8] dark:text-[#60A5FA]">
               ₹{selectedProduct.mrpInr.toLocaleString('en-IN')}
             </strong>
           </span>
           <span>
             Ref Serial:{' '}
-            <strong className="rounded-md bg-white px-2 py-0.5 font-mono text-[#0F172A] border border-[#E2EFE7]">
+            <strong className="rounded-md bg-white dark:bg-[#0F172A] px-2 py-0.5 font-mono text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E8F0] dark:border-[#1E293B]">
               {selectedProduct.serialNumber}
             </strong>
           </span>
@@ -797,20 +797,20 @@ export function ProductVerify() {
         <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold">
           {socketConnected ? (
             <>
-              <Wifi className="h-3.5 w-3.5 text-[#16A34A]" />
-              <span className="text-[#15803D]">Socket Live</span>
+              <Wifi className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+              <span className="text-[#1D4ED8] dark:text-[#60A5FA]">Socket Live</span>
             </>
           ) : (
             <>
               <WifiOff className="h-3.5 w-3.5 text-slate-400" />
-              <span className="text-[#64748B]">Socket Standby</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">Socket Standby</span>
             </>
           )}
         </div>
       </div>
 
       {/* Studio Mode Switcher Tabs */}
-      <div className="inline-flex flex-wrap rounded-full border border-[#E2EFE7] bg-[#F4F9F6] p-1">
+      <div className="inline-flex flex-wrap rounded-full border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14] p-1">
         <button
           type="button"
           onClick={() => {
@@ -820,8 +820,8 @@ export function ProductVerify() {
           className={[
             'inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition',
             studioTab === 'twin'
-              ? 'bg-white text-[#15803D] shadow-sm'
-              : 'text-[#475569] hover:text-[#0F172A]',
+              ? 'bg-white dark:bg-[#0F172A] text-[#1D4ED8] dark:text-[#60A5FA] shadow-sm'
+              : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] dark:text-[#F8FAFC]',
           ].join(' ')}
         >
           <ShieldCheck className="h-4 w-4" />
@@ -837,8 +837,8 @@ export function ProductVerify() {
           className={[
             'inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition',
             studioTab === 'model3d'
-              ? 'bg-white text-[#15803D] shadow-sm'
-              : 'text-[#475569] hover:text-[#0F172A]',
+              ? 'bg-white dark:bg-[#0F172A] text-[#1D4ED8] dark:text-[#60A5FA] shadow-sm'
+              : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] dark:text-[#F8FAFC]',
           ].join(' ')}
         >
           <Box className="h-4 w-4" />
@@ -862,22 +862,22 @@ export function ProductVerify() {
                 title={modelFile?.name ?? 'Custom 3D Model'}
               />
             ) : (
-              <div className="flex h-[500px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#CBEAD6] bg-gradient-to-br from-[#F4FAF6] via-[#EEF6F1] to-[#E2EFE7] p-8 text-center">
-                <div className="mint-icon-circle mb-4 h-16 w-16 shadow-sm">
+              <div className="flex h-[500px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-500/30 bg-gradient-to-br from-[#EEF2F7] via-[#F4F7FB] to-[#F8FAFC] dark:from-[#0B1220] dark:via-[#0D1526] dark:to-[#070B14] p-8 text-center">
+                <div className="cobalt-icon-circle mb-4 h-16 w-16 shadow-sm">
                   <Box className="h-8 w-8" />
                 </div>
-                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Drop Any 3D Model to Preview Live
                 </h2>
-                <p className="mt-2 max-w-md text-sm text-[#475569]">
+                <p className="mt-2 max-w-md text-sm text-[#475569] dark:text-[#94A3B8]">
                   Supports <strong>.GLB</strong>, <strong>.GLTF</strong>, <strong>.OBJ</strong>, and{' '}
                   <strong>.STL</strong>. Models are automatically centered, scaled, inspected for geometry stats, and hashed with SHA-256.
                 </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2 font-mono text-[11px] font-semibold text-[#15803D]">
+                <div className="mt-4 flex flex-wrap justify-center gap-2 font-mono text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
                   {['.GLB', '.GLTF', '.OBJ', '.STL'].map((fmt) => (
                     <span
                       key={fmt}
-                      className="rounded-full border border-[#CBEAD6] bg-white px-3 py-1 shadow-sm"
+                      className="rounded-full border border-blue-200 dark:border-blue-500/30 bg-white dark:bg-[#0F172A] px-3 py-1 shadow-sm"
                     >
                       {fmt}
                     </span>
@@ -890,21 +890,21 @@ export function ProductVerify() {
             {modelStats && (
               <div className="saas-card grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6">
                 {[
-                  { label: 'Vertices', value: modelStats.vertices.toLocaleString(), cls: 'bg-[#ECFDF5] text-[#15803D]' },
-                  { label: 'Triangles', value: modelStats.triangles.toLocaleString(), cls: 'bg-[#EFF6FF] text-sky-700' },
-                  { label: 'Meshes', value: String(modelStats.meshes), cls: 'bg-[#F5F3FF] text-violet-700' },
-                  { label: 'Textures', value: String(modelStats.textures), cls: 'bg-[#FFFBEB] text-amber-800' },
+                  { label: 'Vertices', value: modelStats.vertices.toLocaleString(), cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-[#1D4ED8] dark:text-[#60A5FA]' },
+                  { label: 'Triangles', value: modelStats.triangles.toLocaleString(), cls: 'bg-blue-50 dark:bg-blue-500/15 text-sky-700' },
+                  { label: 'Meshes', value: String(modelStats.meshes), cls: 'bg-slate-100 dark:bg-[#1E293B] dark:bg-slate-800 text-violet-700' },
+                  { label: 'Textures', value: String(modelStats.textures), cls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200' },
                   {
                     label: 'Normals',
                     value: modelStats.hasNormals ? 'Valid' : 'Computed',
                     cls: modelStats.hasNormals
-                      ? 'bg-[#ECFDF5] text-[#15803D]'
-                      : 'bg-[#FFFBEB] text-amber-800',
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-[#1D4ED8] dark:text-[#60A5FA]'
+                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200',
                   },
-                  { label: 'Format', value: modelStats.format.toUpperCase(), cls: 'bg-[#F4F9F6] text-[#0F172A]' },
+                  { label: 'Format', value: modelStats.format.toUpperCase(), cls: 'bg-[#F8FAFC] dark:bg-[#070B14] text-[#0F172A] dark:text-[#F8FAFC]' },
                 ].map((item) => (
-                  <div key={item.label} className={`rounded-xl border border-[#E2EFE7] p-2.5 text-center ${item.cls}`}>
-                    <div className="font-mono text-sm font-extrabold text-[#0F172A]">
+                  <div key={item.label} className={`rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] p-2.5 text-center ${item.cls}`}>
+                    <div className="font-mono text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                       {item.value}
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] font-semibold uppercase">
@@ -912,9 +912,9 @@ export function ProductVerify() {
                     </div>
                   </div>
                 ))}
-                <div className="col-span-full flex items-center justify-between rounded-xl border border-[#E2EFE7] bg-[#F6FBF8] px-3.5 py-2 text-xs">
-                  <span className="font-mono font-semibold text-[#64748B]">Bounding Box (W × H × D)</span>
-                  <span className="font-mono font-bold text-[#0F172A]">
+                <div className="col-span-full flex items-center justify-between rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14]/80 px-3.5 py-2 text-xs">
+                  <span className="font-mono font-semibold text-[#64748B] dark:text-[#94A3B8]">Bounding Box (W × H × D)</span>
+                  <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     {modelStats.dimensionsLabel}
                   </span>
                 </div>
@@ -924,12 +924,12 @@ export function ProductVerify() {
 
           {/* RIGHT: 3D File Dropzone + Optional Serial + Generate Report */}
           <div className="flex flex-col gap-4 lg:col-span-5">
-            <div className="saas-card flex flex-1 flex-col gap-4 p-5 shadow-md shadow-emerald-900/5">
+            <div className="saas-card flex flex-1 flex-col gap-4 p-5 shadow-md shadow-slate-900/5">
               <div>
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
+                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Upload Universal 3D Model
                 </h2>
-                <p className="mt-0.5 text-xs text-[#64748B]">
+                <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
                   Instant Three.js inspection, SHA-256 hashing, header verification, and full PDF report.
                 </p>
               </div>
@@ -967,30 +967,30 @@ export function ProductVerify() {
                   className={[
                     'flex h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition',
                     modelDragging
-                      ? 'border-[#16A34A] bg-[#E6F7EC]'
-                      : 'border-[#B9E4C9] bg-[#F6FBF8] hover:border-[#16A34A] hover:bg-[#ECFDF5]',
+                      ? 'border-[#2563EB] dark:border-[#3B82F6] bg-blue-50 dark:bg-blue-500/15'
+                      : 'border-blue-300 dark:border-blue-500/40 bg-[#F8FAFC] dark:bg-[#070B14]/80 hover:border-[#2563EB] dark:border-[#3B82F6] hover:bg-emerald-50 dark:bg-emerald-500/15',
                   ].join(' ')}
                 >
-                  <div className="mint-icon-circle mb-3 h-12 w-12">
+                  <div className="cobalt-icon-circle mb-3 h-12 w-12">
                     <Upload className="h-5 w-5" />
                   </div>
-                  <p className="text-sm font-bold text-[#0F172A]">
+                  <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     Drag &amp; drop .GLB, .GLTF, .OBJ, or .STL
                   </p>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
                     or click to browse · max 50 MB
                   </p>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#CBEAD6] bg-[#F0FDF4] p-4">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/10 p-4">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-[#16A34A] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                      <span className="rounded-full bg-[#2563EB] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                         {modelFormat ?? '3D'}
                       </span>
-                      <p className="truncate text-sm font-bold text-[#0F172A]">{modelFile.name}</p>
+                      <p className="truncate text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{modelFile.name}</p>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-[#475569]">
+                    <p className="mt-1 font-mono text-[11px] text-[#475569] dark:text-[#94A3B8]">
                       {(modelFile.size / (1024 * 1024)).toFixed(2)} MB (
                       {Math.round(modelFile.size / 1024).toLocaleString()} KB)
                     </p>
@@ -999,7 +999,7 @@ export function ProductVerify() {
                     type="button"
                     onClick={handleClearCustomModel}
                     aria-label="Remove 3D model file"
-                    className="rounded-lg border border-red-200 bg-white p-2 text-red-600 hover:bg-[#FEF2F2]"
+                    className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-white dark:bg-[#0F172A] p-2 text-[#EF4444] hover:bg-rose-50 dark:bg-rose-500/15"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -1007,14 +1007,14 @@ export function ProductVerify() {
               )}
 
               {modelLoadError && (
-                <div className="rounded-xl border border-amber-200 bg-[#FFFBEB] p-3 text-xs text-amber-900">
+                <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/15 p-3 text-xs text-amber-900 dark:text-amber-200">
                   <strong className="font-bold">Preview Note: </strong>
                   {modelLoadError} You can still run server header &amp; integrity verification below.
                 </div>
               )}
 
               <label className="block space-y-1">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                   Model / Product Label (optional)
                 </span>
                 <input
@@ -1027,7 +1027,7 @@ export function ProductVerify() {
               </label>
 
               <label className="block space-y-1">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                   Catalog Serial Number (optional)
                 </span>
                 <input
@@ -1059,7 +1059,7 @@ export function ProductVerify() {
               </button>
 
               {verifyError && (
-                <div className="rounded-xl border border-red-200 bg-[#FEF2F2] p-3 text-xs text-red-800">
+                <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 p-3 text-xs text-rose-800 dark:text-rose-200">
                   <strong className="font-bold">Verification Failed: </strong>
                   {verifyError.message}
                 </div>
@@ -1087,10 +1087,10 @@ export function ProductVerify() {
           {/* Hotspot Checklist */}
           <div className="saas-card p-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
                 Authenticity Hotspots ({selectedHotspots.length})
               </span>
-              <span className="hidden text-[11px] text-[#64748B] sm:inline">
+              <span className="hidden text-[11px] text-[#64748B] dark:text-[#94A3B8] sm:inline">
                 Click a zone to focus the 3D twin
               </span>
             </div>
@@ -1105,21 +1105,21 @@ export function ProductVerify() {
                     className={[
                       'flex items-start gap-2.5 rounded-xl border p-3 text-left transition',
                       active
-                        ? 'border-[#16A34A] bg-[#E6F7EC] text-[#0F172A] shadow-sm'
-                        : 'border-[#E2EFE7] bg-[#F6FBF8] text-[#334155] hover:border-[#B9E4C9] hover:bg-white',
+                        ? 'border-[#2563EB] dark:border-[#3B82F6] bg-blue-50 dark:bg-blue-500/15 text-[#0F172A] dark:text-[#F8FAFC] shadow-sm'
+                        : 'border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14]/80 text-[#334155] dark:text-slate-300 hover:border-blue-300 dark:border-blue-500/40 hover:bg-white dark:bg-[#0F172A]',
                     ].join(' ')}
                   >
                     <span
                       className={[
                         'flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold',
-                        active ? 'bg-[#16A34A] text-white' : 'bg-[#DCF5E4] text-[#15803D]',
+                        active ? 'bg-[#2563EB] text-white' : 'bg-blue-100 dark:bg-blue-500/20 text-[#1D4ED8] dark:text-[#60A5FA]',
                       ].join(' ')}
                     >
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-bold text-[#0F172A]">{spot.label}</div>
-                      <div className="mt-0.5 line-clamp-1 text-[11px] text-[#64748B]">
+                      <div className="truncate text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">{spot.label}</div>
+                      <div className="mt-0.5 line-clamp-1 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                         {spot.checkTip}
                       </div>
                     </div>
@@ -1132,17 +1132,17 @@ export function ProductVerify() {
 
         {/* RIGHT PANEL: Upload / Ghost-Guide Camera + Serial Input */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <div className="saas-card flex flex-1 flex-col p-5 shadow-md shadow-emerald-900/5">
+          <div className="saas-card flex flex-1 flex-col p-5 shadow-md shadow-slate-900/5">
             {/* Mode Switcher */}
-            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-full border border-[#E2EFE7] bg-[#F4F9F6] p-1">
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-full border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14] p-1">
               <button
                 type="button"
                 onClick={() => handleModeSwitch('upload')}
                 className={[
                   'inline-flex items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold transition',
                   captureMode === 'upload'
-                    ? 'bg-white text-[#15803D] shadow-sm'
-                    : 'text-[#475569] hover:text-[#0F172A]',
+                    ? 'bg-white dark:bg-[#0F172A] text-[#1D4ED8] dark:text-[#60A5FA] shadow-sm'
+                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] dark:text-[#F8FAFC]',
                 ].join(' ')}
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -1154,8 +1154,8 @@ export function ProductVerify() {
                 className={[
                   'inline-flex items-center justify-center gap-2 rounded-full py-2 text-xs font-semibold transition',
                   captureMode === 'camera'
-                    ? 'bg-white text-[#15803D] shadow-sm'
-                    : 'text-[#475569] hover:text-[#0F172A]',
+                    ? 'bg-white dark:bg-[#0F172A] text-[#1D4ED8] dark:text-[#60A5FA] shadow-sm'
+                    : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] dark:text-[#F8FAFC]',
                 ].join(' ')}
               >
                 <Camera className="h-3.5 w-3.5" />
@@ -1194,17 +1194,17 @@ export function ProductVerify() {
                     className={[
                       'flex h-[240px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition',
                       isDragging
-                        ? 'border-[#16A34A] bg-[#E6F7EC]'
-                        : 'border-[#B9E4C9] bg-[#F6FBF8] hover:border-[#16A34A] hover:bg-[#ECFDF5]',
+                        ? 'border-[#2563EB] dark:border-[#3B82F6] bg-blue-50 dark:bg-blue-500/15'
+                        : 'border-blue-300 dark:border-blue-500/40 bg-[#F8FAFC] dark:bg-[#070B14]/80 hover:border-[#2563EB] dark:border-[#3B82F6] hover:bg-emerald-50 dark:bg-emerald-500/15',
                     ].join(' ')}
                   >
-                    <div className="mint-icon-circle mb-3 h-12 w-12">
+                    <div className="cobalt-icon-circle mb-3 h-12 w-12">
                       <ImageIcon className="h-6 w-6" />
                     </div>
-                    <p className="text-sm font-bold text-[#0F172A]">
+                    <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       Drag &amp; drop product image here
                     </p>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
                       or click to browse · JPG, PNG (incl. transparent), WebP, PDF (max 25 MB)
                     </p>
                     <button
@@ -1213,53 +1213,53 @@ export function ProductVerify() {
                         e.stopPropagation();
                         handleModeSwitch('camera');
                       }}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#CBEAD6] bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#15803D] shadow-sm hover:border-[#16A34A]"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-blue-200 dark:border-blue-500/30 bg-white dark:bg-[#0F172A] px-3.5 py-1.5 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] shadow-sm hover:border-[#2563EB] dark:border-[#3B82F6]"
                     >
                       <Camera className="h-3.5 w-3.5" />
                       <span>Use Live Camera Ghost-Guide</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="relative overflow-hidden rounded-2xl border border-[#DCEBE1] bg-[#F4F9F6]">
+                  <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14]">
                     {showHeatmap && verifyResult?.report.elaHeatmapBase64 ? (
                       <img
                         src={verifyResult.report.elaHeatmapBase64}
                         alt="ELA Heatmap"
-                        className="h-[240px] w-full object-contain bg-white"
+                        className="h-[240px] w-full object-contain bg-white dark:bg-[#0F172A]"
                       />
                     ) : verifyResult?.aiResult.previewBase64 && isPdfSelected ? (
                       <img
                         src={verifyResult.aiResult.previewBase64}
                         alt="Rendered PDF product page"
-                        className="h-[240px] w-full object-contain bg-white"
+                        className="h-[240px] w-full object-contain bg-white dark:bg-[#0F172A]"
                       />
                     ) : isPdfSelected ? (
-                      <div className="space-y-2 bg-white p-2.5">
+                      <div className="space-y-2 bg-white dark:bg-[#0F172A] p-2.5">
                         <div className="flex items-center justify-between px-1">
-                          <span className="rounded-full border border-red-200 bg-[#FEF2F2] px-2.5 py-0.5 font-mono text-[10px] font-bold text-red-700">
+                          <span className="rounded-full border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-300">
                             PDF DOCUMENT
                           </span>
-                          <span className="font-mono text-[10px] text-[#64748B]">
+                          <span className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                             Page 1 rendered on analyze
                           </span>
                         </div>
                         <iframe
                           src={previewUrl}
                           title={selectedFile?.name ?? 'PDF preview'}
-                          className="h-[196px] w-full rounded-xl border border-[#E2EFE7] bg-[#F8FAFC]"
+                          className="h-[196px] w-full rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC]"
                         />
                       </div>
                     ) : (
                       <img
                         src={previewUrl}
                         alt="Product upload preview"
-                        className="h-[240px] w-full object-contain bg-white"
+                        className="h-[240px] w-full object-contain bg-white dark:bg-[#0F172A]"
                       />
                     )}
-                    <div className="flex items-center justify-between border-t border-[#E2EFE7] bg-white px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center justify-between border-t border-[#E2E8F0] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] px-3.5 py-2.5 text-xs">
                       <div className="min-w-0">
-                        <p className="truncate font-semibold text-[#0F172A]">{selectedFile?.name}</p>
-                        <p className="font-mono text-[10px] text-[#64748B]">
+                        <p className="truncate font-semibold text-[#0F172A] dark:text-[#F8FAFC]">{selectedFile?.name}</p>
+                        <p className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                           {selectedFile ? `${Math.round(selectedFile.size / 1024)} KB` : ''}
                         </p>
                       </div>
@@ -1268,7 +1268,7 @@ export function ProductVerify() {
                           <button
                             type="button"
                             onClick={() => setShowHeatmap((prev) => !prev)}
-                            className="rounded-full border border-[#CBEAD6] bg-[#E6F7EC] px-3 py-1 font-mono text-[10px] font-semibold text-[#15803D] hover:bg-[#DCF5E4]"
+                            className="rounded-full border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 px-3 py-1 font-mono text-[10px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-blue-100 dark:bg-blue-500/20"
                           >
                             {showHeatmap ? 'Original' : 'ELA Map'}
                           </button>
@@ -1277,7 +1277,7 @@ export function ProductVerify() {
                           type="button"
                           onClick={handleClearFile}
                           aria-label="Remove image"
-                          className="rounded-lg border border-red-200 bg-[#FEF2F2] p-1.5 text-red-600 hover:bg-red-100"
+                          className="rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 p-1.5 text-[#EF4444] hover:bg-red-100"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1291,7 +1291,7 @@ export function ProductVerify() {
             {/* LIVE CAMERA GHOST-GUIDE MODE */}
             {captureMode === 'camera' && (
               <div className="space-y-3">
-                <div className="relative flex h-[240px] items-center justify-center overflow-hidden rounded-2xl border border-[#DCEBE1] bg-slate-950">
+                <div className="relative flex h-[240px] items-center justify-center overflow-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-slate-950">
                   <video
                     ref={videoRef}
                     playsInline
@@ -1305,15 +1305,15 @@ export function ProductVerify() {
                   >
                     <GhostOutlineSvg modelType={selectedProduct.modelType} />
                   </div>
-                  <span className="pointer-events-none absolute left-3 top-3 h-5 w-5 border-l-2 border-t-2 border-[#4ADE80]" />
-                  <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 border-r-2 border-t-2 border-[#4ADE80]" />
-                  <span className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b-2 border-l-2 border-[#4ADE80]" />
-                  <span className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b-2 border-r-2 border-[#4ADE80]" />
+                  <span className="pointer-events-none absolute left-3 top-3 h-5 w-5 border-l-2 border-t-2 border-[#22D3EE]" />
+                  <span className="pointer-events-none absolute right-3 top-3 h-5 w-5 border-r-2 border-t-2 border-[#22D3EE]" />
+                  <span className="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b-2 border-l-2 border-[#22D3EE]" />
+                  <span className="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b-2 border-r-2 border-[#22D3EE]" />
 
                   {cameraError && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/95 p-5 text-center">
-                      <Camera className="mb-2 h-7 w-7 text-amber-600" />
-                      <p className="text-xs font-semibold text-[#0F172A]">{cameraError}</p>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/95 dark:bg-[#0F172A]/95 p-5 text-center">
+                      <Camera className="mb-2 h-7 w-7 text-[#F59E0B]" />
+                      <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">{cameraError}</p>
                       <button
                         type="button"
                         onClick={() => void startCamera()}
@@ -1326,7 +1326,7 @@ export function ProductVerify() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#475569]">
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">
                     <span>Ghost Opacity</span>
                     <input
                       type="range"
@@ -1334,9 +1334,9 @@ export function ProductVerify() {
                       max={90}
                       value={ghostOpacity}
                       onChange={(e) => setGhostOpacity(Number(e.target.value))}
-                      className="h-1.5 w-24 accent-[#16A34A]"
+                      className="h-1.5 w-24 accent-[#2563EB]"
                     />
-                    <span className="font-mono font-semibold text-[#15803D]">{ghostOpacity}%</span>
+                    <span className="font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">{ghostOpacity}%</span>
                   </label>
                   <button
                     type="button"
@@ -1357,15 +1357,15 @@ export function ProductVerify() {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="serial-input"
-                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569]"
+                  className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]"
                 >
-                  <QrCode className="h-3.5 w-3.5 text-[#16A34A]" />
+                  <QrCode className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
                   <span>Serial Number / QR Payload</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setSerialNumber(selectedProduct.serialNumber)}
-                  className="font-mono text-[10px] font-semibold text-[#15803D] hover:underline"
+                  className="font-mono text-[10px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
                 >
                   Use Ref ({selectedProduct.serialNumber})
                 </button>
@@ -1381,12 +1381,12 @@ export function ProductVerify() {
             </div>
 
             <div className="mt-5 flex flex-col gap-3 pt-1">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#475569]">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
                 <input
                   type="checkbox"
                   checked={autoOpenReport}
                   onChange={(e) => setAutoOpenReport(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded accent-[#16A34A]"
+                  className="h-3.5 w-3.5 rounded accent-[#2563EB]"
                 />
                 <span>Auto-navigate to report page when verification completes</span>
               </label>
@@ -1413,9 +1413,9 @@ export function ProductVerify() {
 
             {/* Diagnostic Error */}
             {verifyError && (
-              <div className="mt-4 rounded-xl border border-red-200 bg-[#FEF2F2] p-3.5 text-xs text-red-800">
+              <div className="mt-4 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 p-3.5 text-xs text-rose-800 dark:text-rose-200">
                 <div className="flex items-start gap-2">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                   <div className="space-y-1">
                     <div className="font-bold">
                       {verifyError.code === 'AI_ENGINE_OFFLINE'
@@ -1423,7 +1423,7 @@ export function ProductVerify() {
                         : 'Verification Failed'}
                     </div>
                     <p>{verifyError.message}</p>
-                    {verifyError.hint && <p className="text-red-700">{verifyError.hint}</p>}
+                    {verifyError.hint && <p className="text-rose-700 dark:text-rose-300">{verifyError.hint}</p>}
                   </div>
                 </div>
               </div>
@@ -1437,21 +1437,21 @@ export function ProductVerify() {
       <section className="saas-card p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
+            <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               Live 6-Step Verification Pipeline
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
               Real-time Socket.io progress across upload, AI analysis, database lookup, and scoring
             </p>
           </div>
-          <span className="rounded-full bg-[#E6F7EC] px-3 py-1 font-mono text-xs font-bold text-[#15803D]">
+          <span className="rounded-full bg-blue-50 dark:bg-blue-500/15 px-3 py-1 font-mono text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
             {overallProgress}%
           </span>
         </div>
 
-        <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-[#E2EFE7]">
+        <div className="mb-5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#16A34A] to-[#22C55E] transition-all duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] transition-all duration-500"
             style={{ width: `${overallProgress}%` }}
           />
         </div>
@@ -1461,27 +1461,27 @@ export function ProductVerify() {
             const Icon = step.icon;
             const styles =
               step.status === 'completed'
-                ? 'border-emerald-200 bg-[#ECFDF5] text-[#15803D]'
+                ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
                 : step.status === 'in_progress'
-                  ? 'border-[#16A34A] bg-white text-[#15803D] shadow-md shadow-emerald-600/10'
+                  ? 'border-[#2563EB] bg-blue-50 text-[#1D4ED8] shadow-md shadow-blue-600/10 dark:border-[#3B82F6] dark:bg-blue-500/20 dark:text-[#60A5FA]'
                   : step.status === 'error'
-                    ? 'border-red-300 bg-[#FEF2F2] text-[#DC2626]'
-                    : 'border-[#E2EFE7] bg-[#F4F9F6] text-[#64748B]';
+                    ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
+                    : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] dark:text-[#94A3B8] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]';
             return (
               <div key={step.index} className={`rounded-xl border p-3 transition-all ${styles}`}>
                 <div className="mb-2 flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold">0{step.index}</span>
                   {step.status === 'completed' ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                    <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                   ) : step.status === 'in_progress' ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-[#16A34A]" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
                   ) : step.status === 'error' ? (
-                    <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+                    <AlertTriangle className="h-4 w-4 text-[#EF4444]" />
                   ) : (
                     <Icon className="h-4 w-4 opacity-55" />
                   )}
                 </div>
-                <div className="text-xs font-bold text-[#0F172A]">{step.label}</div>
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">{step.label}</div>
                 <p className="mt-1 line-clamp-2 text-[10px] opacity-85">{step.message}</p>
               </div>
             );
@@ -1500,11 +1500,11 @@ export function ProductVerify() {
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {resultBadge.label}
               </span>
-              <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
+              <h2 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                 {verifyResult.report.inputName}
               </h2>
               {verifyResult.matchedProduct && (
-                <p className="text-xs font-medium text-[#15803D]">
+                <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA]">
                   Matched catalog serial: {verifyResult.matchedProduct.serialNumber} (MRP ₹
                   {verifyResult.matchedProduct.mrpInr.toLocaleString('en-IN')})
                 </p>
@@ -1513,12 +1513,12 @@ export function ProductVerify() {
 
             <div className="flex flex-wrap items-center gap-5">
               <div className="text-right">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[#64748B]">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   Trust Score
                 </div>
-                <div className="font-display text-4xl font-extrabold text-[#0F172A]">
+                <div className="font-display text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                   {verifyResult.report.trustScore}
-                  <span className="text-base font-medium text-[#64748B]">/100</span>
+                  <span className="text-base font-medium text-[#64748B] dark:text-[#94A3B8]">/100</span>
                 </div>
               </div>
               <Link
@@ -1531,7 +1531,7 @@ export function ProductVerify() {
             </div>
           </div>
 
-          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#E2EFE7]">
+          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E293B]">
             <div
               className={`h-full rounded-full ${resultBadge.bar}`}
               style={{ width: `${verifyResult.report.trustScore}%` }}
@@ -1539,26 +1539,26 @@ export function ProductVerify() {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#E2EFE7] bg-[#F4F9F6] p-4">
-              <h3 className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
+            <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14] p-4">
+              <h3 className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
                 Verification Findings
               </h3>
-              <ul className="space-y-1.5 text-xs text-[#334155]">
+              <ul className="space-y-1.5 text-xs text-[#334155] dark:text-slate-300">
                 {(Array.isArray(verifyResult.report.findingsJson)
                   ? verifyResult.report.findingsJson
                   : []
                 ).map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+                    <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2563EB] dark:text-[#22D3EE]" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#E2EFE7] bg-[#F4F9F6] p-4">
+            <div className="rounded-2xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#070B14] p-4">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
                   AI Explanation
                 </h3>
                 <div className="flex gap-1">
@@ -1567,8 +1567,8 @@ export function ProductVerify() {
                     onClick={() => setExplainLang('en')}
                     className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                       explainLang === 'en'
-                        ? 'bg-[#16A34A] text-white'
-                        : 'bg-white text-[#475569] border border-[#E2EFE7]'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-white dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E293B]'
                     }`}
                   >
                     English
@@ -1578,15 +1578,15 @@ export function ProductVerify() {
                     onClick={() => setExplainLang('ta')}
                     className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                       explainLang === 'ta'
-                        ? 'bg-[#16A34A] text-white'
-                        : 'bg-white text-[#475569] border border-[#E2EFE7]'
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-white dark:bg-[#0F172A] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E293B]'
                     }`}
                   >
                     Tanglish / TA
                   </button>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-[#334155]">
+              <p className="text-xs leading-relaxed text-[#334155] dark:text-slate-300">
                 {explainLang === 'en'
                   ? verifyResult.report.aiExplanationEn
                   : verifyResult.report.aiExplanationTa}

@@ -76,7 +76,7 @@ async function generateProductDemoFile(kind: 'genuine' | 'fake'): Promise<File> 
     ctx.lineTo(698, 295);
     ctx.stroke();
 
-    ctx.fillStyle = '#16A34A';
+    ctx.fillStyle = '#10B981';
     ctx.beginPath();
     ctx.arc(480, 355, 11, 0, Math.PI * 2);
     ctx.fill();
@@ -86,7 +86,7 @@ async function generateProductDemoFile(kind: 'genuine' | 'fake'): Promise<File> 
     ctx.roundRect(428, 507, 104, 16, 8);
     ctx.fill();
 
-    ctx.fillStyle = '#15803D';
+    ctx.fillStyle = '#2563EB';
     ctx.font = 'bold 26px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('DEMO UNIT • SERIAL: AP-IND-2026-9901', 480, 610);
@@ -140,13 +140,13 @@ async function generateCertificateDemoFile(kind: 'genuine' | 'tampered'): Promis
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
 
-  ctx.fillStyle = '#f6fbf8';
+  ctx.fillStyle = '#F8FAFC';
   ctx.fillRect(0, 0, 1280, 840);
-  ctx.strokeStyle = '#16A34A';
+  ctx.strokeStyle = '#2563EB';
   ctx.lineWidth = 6;
   ctx.strokeRect(36, 36, 1208, 768);
 
-  ctx.fillStyle = '#16A34A';
+  ctx.fillStyle = '#2563EB';
   ctx.font = 'bold 38px system-ui, sans-serif';
   ctx.fillText('TRUSTMARK AI', 84, 120);
 
@@ -154,7 +154,7 @@ async function generateCertificateDemoFile(kind: 'genuine' | 'tampered'): Promis
   ctx.font = 'bold 24px ui-monospace, Menlo, monospace';
   ctx.fillText(kind === 'genuine' ? 'TM-CERT-2026-1001' : 'TM-CERT-FAKE-8899', 880, 118);
 
-  ctx.fillStyle = '#15803D';
+  ctx.fillStyle = '#1D4ED8';
   ctx.font = 'bold 18px ui-monospace, Menlo, monospace';
   ctx.fillText('CRYPTOGRAPHICALLY VERIFIED CERTIFICATE', 84, 240);
 
@@ -170,7 +170,7 @@ async function generateCertificateDemoFile(kind: 'genuine' | 'tampered'): Promis
   ctx.font = '22px system-ui, sans-serif';
   ctx.fillText('Issued by Trustmark Verification Academy • 2026-08-15', 84, 475);
 
-  ctx.fillStyle = '#15803D';
+  ctx.fillStyle = '#1D4ED8';
   ctx.font = 'bold 18px ui-monospace, Menlo, monospace';
   ctx.fillText(
     kind === 'genuine'
@@ -260,22 +260,22 @@ export function DemoModeDrawer({
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 lg:bottom-5 lg:right-5">
       {open && (
         <aside
           aria-label="Demo Mode Quick-Load"
-          className="w-[304px] rounded-2xl border border-[#DCEBE1] bg-white/95 p-4 shadow-xl shadow-emerald-900/10 backdrop-blur-xl"
+          className="w-[304px] rounded-3xl border border-[#E2E8F0] bg-white/95 p-4 shadow-xl shadow-slate-900/15 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/95 dark:shadow-black/50"
         >
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#1E293B]">
             <div className="flex items-center gap-2">
-              <div className="mint-icon-circle h-8 w-8">
+              <div className="cobalt-icon-circle h-8 w-8 rounded-xl">
                 <FlaskConical className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
+                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Demo Mode Quick-Load
                 </h3>
-                <p className="text-[10px] text-[#64748B]">
+                <p className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
                   1-click live presentation scenarios
                 </p>
               </div>
@@ -284,7 +284,7 @@ export function DemoModeDrawer({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close demo drawer"
-              className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A]"
+              className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -295,12 +295,14 @@ export function DemoModeDrawer({
               type="button"
               disabled={busyAction !== null}
               onClick={() => void runProductScenario('genuine')}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-emerald-200 bg-[#ECFDF5] px-3 py-2.5 text-left transition hover:bg-[#DCF5E4] disabled:opacity-50"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left transition hover:bg-emerald-100/80 disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-[#15803D]">Genuine Serial</div>
-                <div className="truncate font-mono text-[10px] text-[#475569]">
+                <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  Genuine Serial
+                </div>
+                <div className="truncate font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
                   AP-IND-2026-9901 + clean photo
                 </div>
               </div>
@@ -310,12 +312,14 @@ export function DemoModeDrawer({
               type="button"
               disabled={busyAction !== null}
               onClick={() => void runProductScenario('fake')}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-red-200 bg-[#FEF2F2] px-3 py-2.5 text-left transition hover:bg-red-100/80 disabled:opacity-50"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-left transition hover:bg-rose-100/80 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/15 dark:hover:bg-rose-500/25"
             >
-              <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" />
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#EF4444]" />
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-red-700">Fake Serial</div>
-                <div className="truncate font-mono text-[10px] text-[#475569]">
+                <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                  Fake Serial
+                </div>
+                <div className="truncate font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
                   FAKE-CLONE-0000 + defect sample
                 </div>
               </div>
@@ -324,14 +328,14 @@ export function DemoModeDrawer({
             <button
               type="button"
               onClick={runScamLinkScenario}
-              className="flex w-full items-center gap-2.5 rounded-xl border border-amber-200 bg-[#FFFBEB] px-3 py-2.5 text-left transition hover:bg-amber-100/70"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-left transition hover:bg-amber-100/70 dark:border-amber-500/30 dark:bg-amber-500/15 dark:hover:bg-amber-500/25"
             >
-              <Link2 className="h-4 w-4 shrink-0 text-amber-600" />
+              <Link2 className="h-4 w-4 shrink-0 text-[#F59E0B]" />
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-amber-800">
+                <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                   Pre-Purchase Scam URL
                 </div>
-                <div className="truncate font-mono text-[10px] text-[#475569]">
+                <div className="truncate font-mono text-[10px] text-[#475569] dark:text-[#94A3B8]">
                   apple-mega-sale.xyz (₹2,499)
                 </div>
               </div>
@@ -339,17 +343,17 @@ export function DemoModeDrawer({
 
             {context === 'certificate' && onLoadCertificateScenario && (
               <>
-                <div className="my-1 border-t border-slate-100 pt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <div className="my-1 border-t border-slate-100 pt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-[#1E293B] dark:text-[#94A3B8]">
                   Certificate Samples
                 </div>
                 <button
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void runCertScenario('genuine')}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-sky-200 bg-[#EFF6FF] px-3 py-2 text-left transition hover:bg-sky-100/70 disabled:opacity-50"
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-left transition hover:bg-blue-100/70 disabled:opacity-50 dark:border-blue-500/30 dark:bg-blue-500/15 dark:hover:bg-blue-500/25"
                 >
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-sky-600" />
-                  <span className="text-xs font-semibold text-sky-800">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#3B82F6]" />
+                  <span className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
                     Load Genuine Certificate PNG
                   </span>
                 </button>
@@ -357,10 +361,10 @@ export function DemoModeDrawer({
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void runCertScenario('tampered')}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-violet-200 bg-[#F5F3FF] px-3 py-2 text-left transition hover:bg-violet-100/70 disabled:opacity-50"
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-left transition hover:bg-rose-100/70 disabled:opacity-50 dark:border-rose-500/30 dark:bg-rose-500/15 dark:hover:bg-rose-500/25"
                 >
-                  <FileWarning className="h-4 w-4 shrink-0 text-violet-600" />
-                  <span className="text-xs font-semibold text-violet-800">
+                  <FileWarning className="h-4 w-4 shrink-0 text-[#EF4444]" />
+                  <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                     Load Tampered Certificate JPG
                   </span>
                 </button>
@@ -368,7 +372,7 @@ export function DemoModeDrawer({
             )}
           </div>
 
-          <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#64748B]">
+          <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
             <AlertTriangle className="h-3 w-3 shrink-0" />
             <span>Generates real in-browser files for instant testing.</span>
           </div>
@@ -379,9 +383,9 @@ export function DemoModeDrawer({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 rounded-full border border-[#CBEAD6] bg-white px-4 py-2.5 text-xs font-bold text-[#15803D] shadow-lg shadow-emerald-900/10 transition hover:border-[#16A34A] hover:bg-[#E6F7EC]"
+        className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#0F172A]/95 dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#22D3EE]"
       >
-        <FlaskConical className="h-4 w-4 text-[#16A34A]" />
+        <FlaskConical className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
         <span>Demo Mode</span>
       </button>
     </div>
