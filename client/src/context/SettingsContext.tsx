@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { usePWAInstall, type InstallPlatform } from '../hooks/usePWAInstall';
 
 export type ThemeMode = 'light' | 'dark';
 export type ReportLanguage = 'en' | 'ta';
@@ -33,12 +34,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 const SETTINGS_STORAGE_KEY = 'trustmark-settings';
 const LEGACY_THEME_KEY = 'trustmark-theme';
-
-interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-  prompt(): Promise<void>;
-}
 
 function loadInitialSettings(): AppSettings {
   let legacyTheme: ThemeMode = 'light';
@@ -83,13 +78,6 @@ function loadInitialSettings(): AppSettings {
   }
 }
 
-function checkIsStandalone(): boolean {
-  if (typeof window === 'undefined') return false;
-  const mediaMatch = window.matchMedia?.('(display-mode: standalone)').matches;
-  const iosStandalone = (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return Boolean(mediaMatch || iosStandalone);
-}
-
 interface SettingsContextValue {
   settings: AppSettings;
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
@@ -101,7 +89,12 @@ interface SettingsContextValue {
   closeDrawer: () => void;
   canInstallPwa: boolean;
   isPwaInstalled: boolean;
-  promptInstallPwa: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
+  pwaPlatform: InstallPlatform;
+  installGuideOpen: boolean;
+  openInstallGuide: () => void;
+  closeInstallGuide: () => void;
+  installToast: string | null;
+  promptInstallPwa: () => Promise<'accepted' | 'dismissed' | 'guide'>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -109,9 +102,10 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(() => loadInitialSettings());
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [installPromptEvent, setInstallPromptEvent] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isPwaInstalled, setIsPwaInstalled] = useState<boolean>(() => checkIsStandalone());
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [installToast, setInstallToast] = useState<string | null>(null);
+
+  const { isInstalled, canPromptNative, platform, triggerInstall } = usePWAInstall();
 
   useEffect(() => {
     const isDark = settings.theme === 'dark';
@@ -130,20 +124,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [settings]);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPromptEvent(event as BeforeInstallPromptEvent);
+    const onInstalled = () => {
+      setInstallToast('TRUSTMARK AI installed on your device!');
+      window.setTimeout(() => setInstallToast(null), 3500);
     };
-    const handleAppInstalled = () => {
-      setIsPwaInstalled(true);
-      setInstallPromptEvent(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('pwa-installed', onInstalled);
+    window.addEventListener('appinstalled', onInstalled);
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('pwa-installed', onInstalled);
+      window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
 
@@ -164,17 +153,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const openInstallGuide = useCallback(() => setInstallGuideOpen(true), []);
+  const closeInstallGuide = useCallback(() => setInstallGuideOpen(false), []);
 
   const promptInstallPwa = useCallback(async () => {
-    if (!installPromptEvent) return 'unavailable';
-    await installPromptEvent.prompt();
-    const choice = await installPromptEvent.userChoice;
-    if (choice.outcome === 'accepted') {
-      setIsPwaInstalled(true);
+    const outcome = await triggerInstall();
+    if (outcome === 'accepted') {
+      setInstallToast('TRUSTMARK AI installed on your device!');
+      window.setTimeout(() => setInstallToast(null), 3500);
     }
-    setInstallPromptEvent(null);
-    return choice.outcome;
-  }, [installPromptEvent]);
+    return outcome;
+  }, [triggerInstall]);
 
   const value = useMemo<SettingsContextValue>(
     () => ({
@@ -186,8 +175,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setDrawerOpen,
       openDrawer,
       closeDrawer,
-      canInstallPwa: installPromptEvent !== null,
-      isPwaInstalled,
+      canInstallPwa: canPromptNative,
+      isPwaInstalled: isInstalled,
+      pwaPlatform: platform,
+      installGuideOpen,
+      openInstallGuide,
+      closeInstallGuide,
+      installToast,
       promptInstallPwa,
     }),
     [
@@ -198,8 +192,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       drawerOpen,
       openDrawer,
       closeDrawer,
-      installPromptEvent,
-      isPwaInstalled,
+      canPromptNative,
+      isInstalled,
+      platform,
+      installGuideOpen,
+      openInstallGuide,
+      closeInstallGuide,
+      installToast,
       promptInstallPwa,
     ],
   );

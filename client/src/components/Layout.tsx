@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { MobileBottomNav } from './MobileBottomNav';
 import { Navbar } from './Navbar';
+import { PwaInstallUi } from './PwaInstallUi';
 import { SettingsDrawer } from './SettingsDrawer';
 
 interface LayoutProps {
@@ -48,6 +49,7 @@ export function Layout({ children }: LayoutProps) {
         </div>
       </footer>
       <MobileBottomNav />
+      <PwaInstallUi />
     </div>
   );
 }

@@ -14,7 +14,16 @@
   body {
     background-color: #f8fafc;
     color: #0f172a;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  button,
+  a,
+  [role='button'],
+  [role='switch'] {
+    touch-action: manipulation;
   }
 
   body {

@@ -46,7 +46,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/90 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/90 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/90 lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map(({ label, to, icon: Icon, match }) => {

@@ -82,12 +82,12 @@ export function SettingsDrawer() {
     closeDrawer,
     canInstallPwa,
     isPwaInstalled,
+    openInstallGuide,
     promptInstallPwa,
   } = useSettings();
 
   const [connState, setConnState] = useState<ConnectionState>('checking');
   const [lastChecked, setLastChecked] = useState<string | null>(null);
-  const [showInstallSteps, setShowInstallSteps] = useState(false);
   const [resetDone, setResetDone] = useState(false);
 
   const checkHealth = useCallback(async () => {
@@ -131,25 +131,18 @@ export function SettingsDrawer() {
 
   const handleInstallClick = async () => {
     if (isPwaInstalled) return;
-    if (canInstallPwa) {
-      const result = await promptInstallPwa();
-      if (result === 'unavailable') {
-        setShowInstallSteps(true);
-      }
-      return;
+    const result = await promptInstallPwa();
+    if (result === 'guide') {
+      closeDrawer();
+      openInstallGuide();
     }
-    setShowInstallSteps((prev) => !prev);
   };
 
   const handleReset = () => {
     resetSettings();
-    setShowInstallSteps(false);
     setResetDone(true);
     window.setTimeout(() => setResetDone(false), 1800);
   };
-
-  const isIosDevice =
-    typeof navigator !== 'undefined' && /iPad|iPhone|iPod/i.test(navigator.userAgent);
 
   return (
     <div
@@ -360,7 +353,7 @@ export function SettingsDrawer() {
               {isPwaInstalled ? (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  <span>App Installed</span>
+                  <span>Installed on Device ✓</span>
                 </>
               ) : (
                 <>
@@ -373,26 +366,6 @@ export function SettingsDrawer() {
                 </>
               )}
             </button>
-
-            {showInstallSteps && !isPwaInstalled && (
-              <div className="mt-2.5 rounded-xl border border-[#E2E8F0] bg-slate-50 p-2.5 text-[11px] leading-relaxed text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
-                {isIosDevice ? (
-                  <p>
-                    <strong className="text-[#0F172A] dark:text-[#F8FAFC]">iOS Safari:</strong> Tap the{' '}
-                    <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">Share</span> icon, then select{' '}
-                    <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">Add to Home Screen</span>.
-                  </p>
-                ) : (
-                  <p>
-                    <strong className="text-[#0F172A] dark:text-[#F8FAFC]">Quick Install:</strong> Open browser menu{' '}
-                    <span className="font-mono text-[10px]">⋮</span> and tap{' '}
-                    <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">Install app</span> /{' '}
-                    <span className="font-semibold text-[#2563EB] dark:text-[#22D3EE]">Add to Home screen</span>. On
-                    iOS Safari: <span className="font-semibold">Share → Add to Home Screen</span>.
-                  </p>
-                )}
-              </div>
-            )}
           </section>
         </div>
 

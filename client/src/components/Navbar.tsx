@@ -57,7 +57,7 @@ export function Navbar() {
   const passportActive = pathname.startsWith('/passport');
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800 dark:bg-[#070B14]/85">
+    <header className="sticky top-0 z-50 select-none border-b border-slate-200/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#070B14]/85">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Far Left: Settings Trigger + Brand Wordmark */}
         <div className="flex min-w-0 items-center gap-2.5">
