@@ -2055,7 +2055,7 @@ export function Viewer3D({
       {contextLost ? (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
           <Box className="h-10 w-10 text-[#2563EB]" />
-          <p className={`text-sm font-medium ${wireframe ? 'text-slate-100' : 'text-[#0F172A]'}`}>
+          <p className={`text-sm font-medium ${wireframe ? 'text-slate-100' : 'text-[#0F172A] dark:text-[#F8FAFC]'}`}>
             WebGL rendering context was paused.
           </p>
           <button
