@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 92% 6%, rgba(187, 247, 208, 0.38), transparent 36%),
+      radial-gradient(circle at 8% 4%, rgba(230, 247, 236, 0.48), transparent 32%);
+    background-repeat: no-repeat;
+  }
+
+  /* Optional user-toggled dark mode (light green & white remains default) */
+  html.theme-dark {
+    filter: invert(0.93) hue-rotate(180deg);
+    background-color: #0b1116;
+  }
+
+  html.theme-dark img,
+  html.theme-dark video,
+  html.theme-dark canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
+@layer components {
+  .saas-card {
+    @apply rounded-2xl border border-[#E2EFE7] bg-white shadow-sm transition-all duration-200;
+  }
+
+  .saas-card-mint {
+    @apply rounded-2xl border border-[#E2EFE7] bg-[#F4F9F6] shadow-sm transition-all duration-200;
+  }
+
+  .saas-card-elevated {
+    @apply rounded-3xl border border-[#E2EFE7] bg-white shadow-elevated transition-all duration-300;
+  }
+
+  .glass-card {
+    @apply saas-card;
+  }
+
+  .glass-card-glow {
+    @apply saas-card hover:border-[#B9E4C9] hover:shadow-elevated;
+  }
+
+  .cyber-badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-[#CBEAD6] bg-[#E6F7EC] px-3 py-1 font-mono text-[11px] font-semibold text-[#15803D];
+  }
+
+  .mint-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-[#E6F7EC] px-3.5 py-1.5 text-xs font-semibold text-[#15803D];
+  }
+
+  .mint-icon-circle {
+    @apply flex shrink-0 items-center justify-center rounded-full bg-[#DCF5E4] text-[#16A34A];
+  }
+
+  .saas-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#16A34A] px-5 py-2.5 text-sm font-semibold text-white shadow-glow-emerald transition-all duration-200 hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .saas-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#CBEAD6] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition-all duration-200 hover:border-[#16A34A] hover:bg-[#F4F9F6] hover:text-[#15803D] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .saas-input {
+    @apply w-full rounded-xl border border-[#D8E8DE] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-slate-400 outline-none transition focus:border-[#16A34A] focus:ring-4 focus:ring-[#16A34A]/10;
+  }
+}

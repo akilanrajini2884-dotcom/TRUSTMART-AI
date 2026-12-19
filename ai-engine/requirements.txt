@@ -1,0 +1,15 @@
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0; python_version >= "3.9"
+uvicorn>=0.30.0,<1.0.0; python_version < "3.9"
+python-multipart>=0.0.12,<1.0.0; python_version >= "3.9"
+python-multipart>=0.0.9,<0.0.21; python_version < "3.9"
+opencv-python-headless>=4.10.0,<5.0.0
+pillow>=11.0.0,<12.0.0; python_version >= "3.9"
+pillow>=10.0.0,<11.0.0; python_version < "3.9"
+numpy>=2.0.0,<3.0.0; python_version >= "3.9"
+numpy>=1.24.0,<1.25.0; python_version < "3.9"
+pytesseract>=0.3.10,<1.0.0
+pymupdf>=1.24.0,<1.25.0; python_version < "3.9"
+pymupdf>=1.24.0,<2.0.0; python_version >= "3.9"
+# Optional barcode/QR fallback (requires native libzbar DLL on Windows; OpenCV QRCodeDetector is primary)
+# pyzbar>=0.1.9,<1.0.0

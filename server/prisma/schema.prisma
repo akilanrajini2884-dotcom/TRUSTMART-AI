@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model ProductCatalog {
+  id             String   @id @default(cuid())
+  brand          String
+  modelName      String
+  category       String
+  serialNumber   String   @unique
+  mrpInr         Int
+  modelType      String
+  model3dUrl     String?
+  hotspotsJson   String   @default("[]")
+  referenceNotes String?
+  createdAt      DateTime @default(now())
+
+  @@index([brand])
+  @@index([modelType])
+}
+
+model IssuedCertificate {
+  id            String   @id @default(cuid())
+  certCode      String   @unique
+  holderName    String
+  issuerName    String
+  courseOrTitle String
+  issueDate     String
+  sha256Hash    String   @unique
+  createdAt     DateTime @default(now())
+
+  @@index([issuerName])
+}
+
+model VerificationLog {
+  id               String            @id @default(cuid())
+  type             String
+  inputName        String
+  trustScore       Int
+  status           String
+  findingsJson     String            @default("[]")
+  elaHeatmapBase64 String?
+  metadataJson     String?
+  aiExplanationEn  String
+  aiExplanationTa  String
+  createdAt        DateTime          @default(now())
+  passports        DigitalPassport[]
+
+  @@index([type])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model DigitalPassport {
+  id                String          @id @default(cuid())
+  passportHash      String          @unique
+  verificationLogId String
+  verificationLog   VerificationLog @relation(fields: [verificationLogId], references: [id], onDelete: Cascade)
+  productName       String
+  serialNumber      String
+  ownerName         String
+  issuedAt          DateTime        @default(now())
+  isActive          Boolean         @default(true)
+
+  @@index([verificationLogId])
+  @@index([serialNumber])
+}
