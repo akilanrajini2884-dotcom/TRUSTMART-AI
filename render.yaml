@@ -21,7 +21,7 @@ services:
     rootDir: server
     plan: free
     buildCommand: npm install --include=dev && npm run build
-    startCommand: npx prisma db push --accept-data-loss && npx prisma db seed && npm start
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

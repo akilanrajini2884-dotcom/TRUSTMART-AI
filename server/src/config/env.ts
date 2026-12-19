@@ -12,7 +12,7 @@ const clientOrigins = rawClientUrl
 
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
-  port: Number.parseInt(process.env.PORT ?? '5000', 10),
+  port: Number.parseInt(process.env.PORT || '4000', 10),
   clientUrl: clientOrigins[0] ?? 'http://localhost:5173',
   clientOrigins: clientOrigins.length > 0 ? clientOrigins : ['http://localhost:5173'],
   databaseUrl: process.env.DATABASE_URL ?? '',
