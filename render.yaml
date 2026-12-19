@@ -1,44 +1,36 @@
-databases:
-  - name: trustmark-ai-db
-    databaseName: trustmark_ai
-    user: trustmark
-    plan: free
-
 services:
   # Python FastAPI Forensics & Computer Vision Microservice
   - type: web
     name: trustmark-ai-engine
-    runtime: docker
+    runtime: python
     rootDir: ai-engine
-    dockerfilePath: ./Dockerfile
     plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
-      - key: PORT
-        value: "8000"
-      - key: HOST
-        value: "0.0.0.0"
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: ALLOWED_ORIGINS
-        value: "http://localhost:5173,https://YOUR-VERCEL-APP.vercel.app"
+        value: "http://localhost:5173,http://localhost:5174,https://YOUR-VERCEL-APP.vercel.app"
 
   # Node.js Express + Prisma + Socket.io API Server
   - type: web
-    name: trustmark-ai-server
+    name: trustmark-server
     runtime: node
     rootDir: server
     plan: free
-    buildCommand: npm install --include=dev && npx prisma generate && npm run build
-    startCommand: npx prisma migrate deploy && npm start
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npx prisma db push --accept-data-loss && npx prisma db seed && npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "5000"
       - key: DATABASE_URL
-        fromDatabase:
-          name: trustmark-ai-db
-          property: connectionString
+        # Local/quick cloud SQLite fallback matching prisma/schema.prisma.
+        # For persistent production data, switch provider to "postgresql" in
+        # server/prisma/schema.prisma and set DATABASE_URL to a PostgreSQL URI.
+        value: "file:./dev.db"
       - key: AI_ENGINE_URL
         value: "https://trustmark-ai-engine.onrender.com"
       - key: CLIENT_URL
@@ -50,4 +42,4 @@ services:
       - key: UPLOAD_DIR
         value: "./uploads"
       - key: MAX_UPLOAD_MB
-        value: "20"
+        value: "25"

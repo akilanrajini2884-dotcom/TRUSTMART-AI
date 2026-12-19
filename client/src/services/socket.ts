@@ -11,19 +11,16 @@ export interface VerificationProgressEvent {
   timestamp: string;
 }
 
-function resolveWsUrl(): string | undefined {
+function resolveWsUrl(): string {
   const explicit = import.meta.env.VITE_WS_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, '');
 
-  const apiBase = import.meta.env.VITE_API_URL?.trim();
-  if (apiBase && /^https?:\/\//i.test(apiBase)) {
-    try {
-      return new URL(apiBase).origin;
-    } catch {
-      return undefined;
-    }
+  const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:4000').trim();
+  try {
+    return new URL(rawApiUrl).origin;
+  } catch {
+    return 'http://localhost:4000';
   }
-  return undefined;
 }
 
 const WS_URL = resolveWsUrl();

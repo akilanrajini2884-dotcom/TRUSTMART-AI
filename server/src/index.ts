@@ -11,7 +11,7 @@ async function bootstrap() {
 
   initSocketServer(httpServer);
 
-  httpServer.listen(env.port, () => {
+  httpServer.listen(env.port, '0.0.0.0', () => {
     console.log(`[server] TRUSTMARK AI API listening on http://localhost:${env.port}`);
   });
 
