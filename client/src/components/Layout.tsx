@@ -15,10 +15,10 @@ export function Layout({ children }: LayoutProps) {
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <SettingsDrawer />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-7 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 md:pb-8 lg:px-8">
         {children}
       </main>
-      <footer className="mb-16 border-t border-[#E2E8F0] bg-white/70 py-6 backdrop-blur-sm dark:border-[#1E293B] dark:bg-[#070B14]/80 lg:mb-0">
+      <footer className="mb-16 border-t border-[#E2E8F0] bg-white/70 py-6 backdrop-blur-sm dark:border-[#1E293B] dark:bg-[#070B14]/80 md:mb-0">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-[#64748B] dark:text-[#94A3B8] sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-sm">

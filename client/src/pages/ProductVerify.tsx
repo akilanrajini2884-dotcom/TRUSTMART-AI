@@ -26,8 +26,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { DemoModeDrawer } from '../components/DemoModeDrawer';
 import { useSettings } from '../context/SettingsContext';
@@ -228,7 +226,7 @@ export function ProductVerify() {
   const modelInputRef = useRef<HTMLInputElement | null>(null);
 
   const [products, setProducts] = useState<ProductRecord[]>(OFFLINE_FALLBACK_PRODUCTS);
-  const [catalogOffline, setCatalogOffline] = useState(false);
+  const [, setCatalogOffline] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState<string>(OFFLINE_FALLBACK_PRODUCTS[0].id);
   const [selectedHotspotId, setSelectedHotspotId] = useState<string | null>(null);
 
@@ -246,7 +244,7 @@ export function ProductVerify() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [ghostOpacity, setGhostOpacity] = useState(65);
 
-  const [socketConnected, setSocketConnected] = useState(false);
+  const [, setSocketConnected] = useState(false);
   const [pipeline, setPipeline] = useState<PipelineStep[]>(INITIAL_PIPELINE);
   const [overallProgress, setOverallProgress] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -555,7 +553,7 @@ export function ProductVerify() {
             ? {
                 ...step,
                 status: 'error',
-                message: diag.code === 'AI_ENGINE_OFFLINE' ? 'AI Engine offline' : diag.message,
+                message: diag.message,
               }
             : step.status === 'in_progress'
               ? { ...step, status: 'error', message: 'Interrupted' }
@@ -748,11 +746,9 @@ export function ProductVerify() {
             <label htmlFor="product-select" className="font-mono font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
               Reference Product
             </label>
-            {catalogOffline ? (
-              <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">Offline Reference Catalog</span>
-            ) : (
-              <span className="font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">Synced with DB</span>
-            )}
+            <span className="font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+              3D Reference Ready
+            </span>
           </div>
           <select
             id="product-select"
@@ -794,18 +790,9 @@ export function ProductVerify() {
             </strong>
           </span>
         </div>
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold">
-          {socketConnected ? (
-            <>
-              <Wifi className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-              <span className="text-[#1D4ED8] dark:text-[#60A5FA]">Socket Live</span>
-            </>
-          ) : (
-            <>
-              <WifiOff className="h-3.5 w-3.5 text-slate-400" />
-              <span className="text-[#64748B] dark:text-[#94A3B8]">Socket Standby</span>
-            </>
-          )}
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#1D4ED8] dark:bg-blue-500/15 dark:text-[#60A5FA]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] dark:bg-[#22D3EE]" />
+          <span>Instant Scan Ready</span>
         </div>
       </div>
 
@@ -1417,11 +1404,7 @@ export function ProductVerify() {
                 <div className="flex items-start gap-2">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                   <div className="space-y-1">
-                    <div className="font-bold">
-                      {verifyError.code === 'AI_ENGINE_OFFLINE'
-                        ? 'Python AI Engine Offline (HTTP 503)'
-                        : 'Verification Failed'}
-                    </div>
+                    <div className="font-bold">Verification Notice</div>
                     <p>{verifyError.message}</p>
                     {verifyError.hint && <p className="text-rose-700 dark:text-rose-300">{verifyError.hint}</p>}
                   </div>

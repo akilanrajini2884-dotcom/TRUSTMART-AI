@@ -260,7 +260,7 @@ export function DemoModeDrawer({
   };
 
   return (
-    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 lg:bottom-5 lg:right-5">
+    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 md:bottom-5 md:right-5">
       {open && (
         <aside
           aria-label="Demo Mode Quick-Load"

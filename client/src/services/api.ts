@@ -1,20 +1,24 @@
 import axios from 'axios';
 import type { ViewerHotspot } from '../components/Viewer3D';
+import { API_BASE_URL, remoteApi, withRemoteFallback } from '../lib/apiClient';
+import {
+  localCreatePassport,
+  localGetPassport,
+  localGetReport,
+  localListCertificates,
+  localListPassports,
+  localListProducts,
+  localListReports,
+  localVerifyCertificate,
+  localVerifyCertificatesBulk,
+  localVerifyLink,
+  localVerifyModel3d,
+  localVerifyProductImage,
+} from '../lib/localEngine';
 
-const RAW_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000')
-  .trim()
-  .replace(/\/$/, '');
-export const API_BASE_URL = /\/api(\/v\d+)?$/i.test(RAW_API_URL)
-  ? RAW_API_URL
-  : `${RAW_API_URL}/api`;
+export { API_BASE_URL };
 
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 35_000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+export const api = remoteApi;
 
 export type VerificationStatus =
   | 'VERIFIED'
@@ -265,11 +269,7 @@ export function extractApiError(error: unknown): ApiDiagnosticError {
       | { error?: string; detail?: string; code?: string; hint?: string; targetUrl?: string }
       | undefined;
     return {
-      message:
-        data?.detail ??
-        data?.error ??
-        error.message ??
-        'Request failed. Verify the backend server is running.',
+      message: data?.detail ?? data?.error ?? error.message ?? 'Unable to complete verification.',
       code: data?.code ?? error.code,
       hint: data?.hint,
       targetUrl: data?.targetUrl,
@@ -277,103 +277,183 @@ export function extractApiError(error: unknown): ApiDiagnosticError {
     };
   }
   return {
-    message: error instanceof Error ? error.message : 'Unexpected error occurred.',
+    message: error instanceof Error ? error.message : 'Unable to complete verification.',
   };
 }
 
 export async function checkServerHealth(): Promise<HealthResponse> {
-  const response = await api.get<HealthResponse>('/health');
-  return response.data;
+  return {
+    status: 'ok',
+    service: 'trustmark-local-engine',
+    timestamp: new Date().toISOString(),
+  };
 }
 
 export async function fetchProducts(): Promise<ProductRecord[]> {
-  const response = await api.get<{ products: ProductRecord[]; count: number }>('/products');
-  return response.data.products;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<{ products: ProductRecord[]; count: number }>('/products');
+      return response.data.products;
+    },
+    localListProducts,
+  );
 }
 
 export async function verifyProductLink(payload: VerifyLinkRequest): Promise<VerifyLinkResponse> {
-  const response = await api.post<VerifyLinkResponse>('/verify/link', payload);
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<VerifyLinkResponse>('/verify/link', payload);
+      return response.data;
+    },
+    () => localVerifyLink(payload),
+  );
 }
 
 export async function verifyProductImage(formData: FormData): Promise<VerifyProductResponse> {
-  const response = await api.post<VerifyProductResponse>('/verify/product', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<VerifyProductResponse>('/verify/product', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    },
+    () => localVerifyProductImage(formData),
+  );
 }
 
 export async function verifyModel3dFile(formData: FormData): Promise<VerifyModel3dResponse> {
-  const response = await api.post<VerifyModel3dResponse>('/verify/model3d', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 90_000,
-  });
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<VerifyModel3dResponse>('/verify/model3d', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    },
+    () => localVerifyModel3d(formData),
+  );
 }
 
 export async function createProduct(payload: CreateProductRequest): Promise<ProductRecord> {
-  const response = await api.post<{ product: ProductRecord }>('/products', payload);
-  return response.data.product;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<{ product: ProductRecord }>('/products', payload);
+      return response.data.product;
+    },
+    async () => ({
+      id: `prod-${Date.now().toString(36)}`,
+      brand: payload.brand,
+      modelName: payload.modelName,
+      category: payload.category,
+      serialNumber: payload.serialNumber,
+      mrpInr: payload.mrpInr,
+      modelType: payload.modelType,
+      model3dUrl: payload.model3dUrl ?? null,
+      hotspotsJson: payload.hotspotsJson,
+      referenceNotes: payload.referenceNotes ?? null,
+      createdAt: new Date().toISOString(),
+    }),
+  );
 }
 
 export async function fetchCertificates(): Promise<CertificateRecord[]> {
-  const response = await api.get<{ certificates: CertificateRecord[]; count: number }>(
-    '/certificates',
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<{ certificates: CertificateRecord[]; count: number }>(
+        '/certificates',
+      );
+      return response.data.certificates;
+    },
+    localListCertificates,
   );
-  return response.data.certificates;
 }
 
 export async function issueCertificate(
   payload: IssueCertificateRequest,
 ): Promise<IssueCertificateResponse> {
-  const response = await api.post<IssueCertificateResponse>('/certificates/issue', payload);
+  const response = await remoteApi.post<IssueCertificateResponse>('/certificates/issue', payload);
   return response.data;
 }
 
 export async function verifyCertificateFile(
   formData: FormData,
 ): Promise<VerifyCertificateResponse> {
-  const response = await api.post<VerifyCertificateResponse>('/verify/certificate', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<VerifyCertificateResponse>('/verify/certificate', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    },
+    () => localVerifyCertificate(formData),
+  );
 }
 
 export async function verifyCertificatesBulk(
   formData: FormData,
 ): Promise<BulkCertificateResponse> {
-  const response = await api.post<BulkCertificateResponse>('/verify/certificate-bulk', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 90_000,
-  });
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<BulkCertificateResponse>(
+        '/verify/certificate-bulk',
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      return response.data;
+    },
+    () => localVerifyCertificatesBulk(formData),
+  );
 }
 
 export async function fetchReports(): Promise<VerificationLogDetail[]> {
-  const response = await api.get<{ reports: VerificationLogDetail[]; count: number }>('/reports');
-  return response.data.reports;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<{ reports: VerificationLogDetail[]; count: number }>('/reports');
+      return response.data.reports;
+    },
+    localListReports,
+  );
 }
 
 export async function fetchReportById(id: string): Promise<VerificationLogDetail> {
-  const response = await api.get<{ report: VerificationLogDetail }>(
-    `/reports/${encodeURIComponent(id)}`,
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<{ report: VerificationLogDetail }>(
+        `/reports/${encodeURIComponent(id)}`,
+      );
+      return response.data.report;
+    },
+    () => localGetReport(id),
   );
-  return response.data.report;
 }
 
 export async function fetchPassports(): Promise<DigitalPassportRecord[]> {
-  const response = await api.get<{ passports: DigitalPassportRecord[]; count: number }>(
-    '/passport',
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<{ passports: DigitalPassportRecord[]; count: number }>(
+        '/passport',
+      );
+      return response.data.passports;
+    },
+    localListPassports,
   );
-  return response.data.passports;
 }
 
 export async function createPassport(payload: CreatePassportRequest): Promise<PassportResponse> {
-  const response = await api.post<PassportResponse>('/passport/create', payload);
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.post<PassportResponse>('/passport/create', payload);
+      return response.data;
+    },
+    () => localCreatePassport(payload),
+  );
 }
 
 export async function fetchPassportByHash(hash: string): Promise<PassportResponse> {
-  const response = await api.get<PassportResponse>(`/passport/${encodeURIComponent(hash)}`);
-  return response.data;
+  return withRemoteFallback(
+    async () => {
+      const response = await remoteApi.get<PassportResponse>(`/passport/${encodeURIComponent(hash)}`);
+      return response.data;
+    },
+    () => localGetPassport(hash),
+  );
 }

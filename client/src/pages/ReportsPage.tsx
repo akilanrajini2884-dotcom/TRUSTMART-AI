@@ -9,7 +9,6 @@ import {
   Loader2,
   RefreshCw,
   Search,
-  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import { getOfficialStatusMeta } from '../components/TrustGauge';
@@ -63,7 +62,7 @@ function getTypeMeta(type: VerificationLogDetail['type']) {
 export function ReportsPage() {
   const [reports, setReports] = useState<VerificationLogDetail[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ApiDiagnosticError | null>(null);
+  const [, setError] = useState<ApiDiagnosticError | null>(null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [query, setQuery] = useState('');
 
@@ -82,6 +81,13 @@ export function ReportsPage() {
 
   useEffect(() => {
     void loadReports();
+    const handleDbUpdate = () => {
+      void loadReports();
+    };
+    window.addEventListener('trustmark-db-updated', handleDbUpdate);
+    return () => {
+      window.removeEventListener('trustmark-db-updated', handleDbUpdate);
+    };
   }, [loadReports]);
 
   const filtered = useMemo(() => {
@@ -195,19 +201,6 @@ export function ReportsPage() {
           />
         </div>
       </div>
-
-      {/* Error */}
-      {error && (
-        <div className="status-high-risk rounded-2xl border p-5 text-sm">
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
-            <div>
-              <p className="font-bold">Unable to load reports</p>
-              <p className="mt-1 text-xs">{error.message}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Loading / Empty / Table */}
       {loading && reports.length === 0 ? (

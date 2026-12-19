@@ -114,27 +114,37 @@ export function Home() {
 
   useEffect(() => {
     let active = true;
+    const loadStats = () => {
+      fetchReports()
+        .then((reports) => {
+          if (!active) return;
+          if (reports.length === 0) {
+            setStats({ verifiedCount: 0, tamperChecks: 0, linkAudits: 0, avgScore: 0 });
+            return;
+          }
+          const verifiedCount = reports.filter((r) => r.status === 'VERIFIED').length;
+          const tamperChecks = reports.filter((r) => r.type === 'CERTIFICATE').length;
+          const linkAudits = reports.filter((r) => r.type === 'LINK').length;
+          const avgScore = Math.round(
+            reports.reduce((acc, r) => acc + r.trustScore, 0) / reports.length,
+          );
+          setStats({ verifiedCount, tamperChecks, linkAudits, avgScore });
+        })
+        .catch(() => {});
+    };
+
     fetchProducts()
       .then((list) => {
         if (active) setProducts(list);
       })
       .catch(() => {});
 
-    fetchReports()
-      .then((reports) => {
-        if (!active || reports.length === 0) return;
-        const verifiedCount = reports.filter((r) => r.status === 'VERIFIED').length;
-        const tamperChecks = reports.filter((r) => r.type === 'CERTIFICATE').length;
-        const linkAudits = reports.filter((r) => r.type === 'LINK').length;
-        const avgScore = Math.round(
-          reports.reduce((acc, r) => acc + r.trustScore, 0) / reports.length,
-        );
-        setStats({ verifiedCount, tamperChecks, linkAudits, avgScore });
-      })
-      .catch(() => {});
+    loadStats();
+    window.addEventListener('trustmark-db-updated', loadStats);
 
     return () => {
       active = false;
+      window.removeEventListener('trustmark-db-updated', loadStats);
     };
   }, []);
 
@@ -293,7 +303,7 @@ export function Home() {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] dark:bg-[#22D3EE]" />
-                  AI Engine Ready
+                  Instant Scan Ready
                 </span>
               </div>
 

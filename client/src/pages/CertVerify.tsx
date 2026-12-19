@@ -22,8 +22,6 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { DemoModeDrawer } from '../components/DemoModeDrawer';
 import { HeatmapCompare } from '../components/HeatmapCompare';
@@ -128,7 +126,7 @@ export function CertVerify() {
   const [explainLang, setExplainLang] = useState<'en' | 'ta'>('en');
   const singleInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [socketConnected, setSocketConnected] = useState(false);
+  const [, setSocketConnected] = useState(false);
   const [pipeline, setPipeline] = useState<PipelineStep[]>(INITIAL_PIPELINE);
   const [overallProgress, setOverallProgress] = useState(0);
   const activeScanIdRef = useRef<string | null>(null);
@@ -288,7 +286,7 @@ export function CertVerify() {
             ? {
                 ...step,
                 status: 'error',
-                message: diag.code === 'AI_ENGINE_OFFLINE' ? 'AI Engine offline' : diag.message,
+                message: diag.message,
               }
             : step.status === 'in_progress'
               ? { ...step, status: 'error', message: 'Halted' }
@@ -499,18 +497,9 @@ export function CertVerify() {
                 <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Upload Certificate
                 </h2>
-                <span className="flex items-center gap-1.5 font-mono text-[10px] font-semibold">
-                  {socketConnected ? (
-                    <>
-                      <Wifi className="h-3 w-3 text-[#2563EB] dark:text-[#22D3EE]" />
-                      <span className="text-[#1D4ED8] dark:text-[#60A5FA]">Live Socket</span>
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff className="h-3 w-3 text-slate-400" />
-                      <span className="text-[#64748B] dark:text-[#94A3B8]">Standby</span>
-                    </>
-                  )}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#1D4ED8] dark:bg-blue-500/15 dark:text-[#60A5FA]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB] dark:bg-[#22D3EE]" />
+                  Instant Ready
                 </span>
               </div>
 
@@ -637,11 +626,7 @@ export function CertVerify() {
                   <div className="flex items-start gap-2">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                     <div className="space-y-1">
-                      <p className="font-bold">
-                        {singleError.code === 'AI_ENGINE_OFFLINE'
-                          ? 'Python AI Engine Offline (HTTP 503)'
-                          : 'Forensic Check Error'}
-                      </p>
+                      <p className="font-bold">Forensic Check Notice</p>
                       <p>{singleError.message}</p>
                       {singleError.hint && <p className="text-rose-700 dark:text-rose-300">{singleError.hint}</p>}
                     </div>

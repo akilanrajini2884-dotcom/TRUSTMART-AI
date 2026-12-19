@@ -15,13 +15,13 @@ const MOBILE_NAV_ITEMS = [
     match: (p: string) => p === '/',
   },
   {
-    label: '3D Twin',
+    label: '3D',
     to: '/verify/product',
     icon: Box,
     match: (p: string) => p.startsWith('/verify/product'),
   },
   {
-    label: 'Cert',
+    label: 'Certificate',
     to: '/verify/certificate',
     icon: FileSearch,
     match: (p: string) => p.startsWith('/verify/certificate'),
@@ -46,7 +46,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/90 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/90 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/95 md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map(({ label, to, icon: Icon, match }) => {

@@ -1,27 +1,51 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { Layout } from './components/Layout';
 import { SettingsProvider } from './context/SettingsContext';
-import { CertVerify } from './pages/CertVerify';
 import { Home } from './pages/Home';
-import { PassportPage } from './pages/PassportPage';
-import { ProductVerify } from './pages/ProductVerify';
-import { ReportPage } from './pages/ReportPage';
-import { ReportsPage } from './pages/ReportsPage';
+
+const ProductVerify = lazy(() =>
+  import('./pages/ProductVerify').then((m) => ({ default: m.ProductVerify })),
+);
+const CertVerify = lazy(() =>
+  import('./pages/CertVerify').then((m) => ({ default: m.CertVerify })),
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const ReportPage = lazy(() =>
+  import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })),
+);
+const PassportPage = lazy(() =>
+  import('./pages/PassportPage').then((m) => ({ default: m.PassportPage })),
+);
+
+function RouteLoader() {
+  return (
+    <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
+      <Loader2 className="h-7 w-7 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
+      <span className="font-mono text-xs">Loading studio…</span>
+    </div>
+  );
+}
 
 export function App() {
   return (
     <SettingsProvider>
       <BrowserRouter>
         <Layout>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/verify/product" element={<ProductVerify />} />
-            <Route path="/verify/certificate" element={<CertVerify />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/report/:id" element={<ReportPage />} />
-            <Route path="/passport/:hash" element={<PassportPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/verify/product" element={<ProductVerify />} />
+              <Route path="/verify/certificate" element={<CertVerify />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/report/:id" element={<ReportPage />} />
+              <Route path="/passport/:hash" element={<PassportPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </Layout>
       </BrowserRouter>
     </SettingsProvider>

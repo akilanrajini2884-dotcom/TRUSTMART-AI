@@ -138,7 +138,7 @@ export function PwaInstallUi() {
       {/* Compact Dismissible Floating "Install App" Chip (Mobile Only) */}
       {!isPwaInstalled && !chipDismissed && (
         <div
-          className="fixed left-4 z-40 flex items-center gap-1 rounded-full border border-blue-200 bg-white/95 p-1 pr-1.5 shadow-lg shadow-slate-900/15 backdrop-blur-xl dark:border-blue-500/40 dark:bg-[#0F172A]/95 lg:hidden"
+          className="fixed left-4 z-40 flex items-center gap-1 rounded-full border border-blue-200 bg-white/95 p-1 pr-1.5 shadow-lg shadow-slate-900/15 backdrop-blur-xl dark:border-blue-500/40 dark:bg-[#0F172A]/95 md:hidden"
           style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
         >
           <button
