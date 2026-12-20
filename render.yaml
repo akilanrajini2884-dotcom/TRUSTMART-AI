@@ -1,5 +1,5 @@
 services:
-  # Python FastAPI Forensics & Computer Vision Microservice
+  # Python 3 FastAPI AI & Computer Vision Forensics Microservice
   - type: web
     name: trustmark-ai-engine
     runtime: python
@@ -12,9 +12,9 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: ALLOWED_ORIGINS
-        value: "http://localhost:5173,http://localhost:5174,https://YOUR-VERCEL-APP.vercel.app"
+        value: "http://localhost:5173,https://YOUR-VERCEL-APP.vercel.app"
 
-  # Node.js Express + Prisma + Socket.io API Server
+  # Node.js Express + TypeScript + Prisma ORM + Socket.io API Server
   - type: web
     name: trustmark-server
     runtime: node
@@ -27,10 +27,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        # Local/quick cloud SQLite fallback matching prisma/schema.prisma.
-        # For persistent production data, switch provider to "postgresql" in
-        # server/prisma/schema.prisma and set DATABASE_URL to a PostgreSQL URI.
-        value: "file:./dev.db"
+        fromDatabase:
+          name: trustmark-postgres
+          property: connectionString
       - key: AI_ENGINE_URL
         value: "https://trustmark-ai-engine.onrender.com"
       - key: CLIENT_URL
@@ -43,3 +42,11 @@ services:
         value: "./uploads"
       - key: MAX_UPLOAD_MB
         value: "25"
+
+databases:
+  # Managed PostgreSQL for Render production.
+  # Note: switch datasource provider in server/prisma/schema.prisma to "postgresql" before deploying.
+  - name: trustmark-postgres
+    plan: free
+    databaseName: trustmark
+    user: trustmark_user

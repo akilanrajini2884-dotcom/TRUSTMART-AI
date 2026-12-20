@@ -4,11 +4,11 @@ import { env, isAllowedOrigin } from '../config/env';
 
 export type VerificationStage =
   | 'Upload'
-  | 'Processing'
+  | 'Data Processing'
   | 'AI Analysis'
-  | 'DB Verification'
-  | 'Risk Scoring'
-  | 'Report';
+  | 'Database Verification'
+  | 'Risk Analysis'
+  | 'Verification Report';
 
 export interface VerificationProgressPayload {
   scanId: string;
@@ -76,7 +76,6 @@ export function emitVerificationProgress(
   }
   ioInstance.to(`scan:${payload.scanId}`).emit('verification:progress', fullPayload);
 
-  // If no explicit target room or socketId was provided, broadcast for easy single-user dev testing.
   if (!socketId) {
     ioInstance.emit('verification:progress', fullPayload);
   }

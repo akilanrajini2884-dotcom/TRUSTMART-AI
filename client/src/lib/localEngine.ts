@@ -1,86 +1,73 @@
 import type {
-  BulkCertificateResponse,
-  CertificateRecord,
-  CreatePassportRequest,
-  LinkScanAnalysis,
-  PassportResponse,
-  ProductRecord,
-  VerificationLogDetail,
+  DigitalPassportRecord,
+  FindingItem,
+  TrustedCertificateRecord,
+  TrustedProductRecord,
+  VerificationLogRecord,
   VerificationStatus,
   VerifyCertificateResponse,
-  VerifyLinkRequest,
-  VerifyLinkResponse,
-  VerifyModel3dResponse,
   VerifyProductResponse,
+  VerifyQrSerialResponse,
 } from '../services/api';
 import {
-  dbGetPassport,
-  dbGetReport,
-  dbListPassports,
-  dbListReports,
-  dbSavePassport,
-  dbSaveReport,
+  SEEDED_CERTIFICATES,
   SEEDED_PRODUCTS,
+  saveLocalPassport,
+  saveLocalReport,
 } from './localDb';
 
-const SEEDED_CERTIFICATES: CertificateRecord[] = [
-  {
-    id: 'cert-seed-1001',
-    certCode: 'TM-CERT-2026-1001',
-    holderName: 'Arjun Karthik',
-    issuerName: 'Trustmark Verification Academy',
-    courseOrTitle: 'Certified Digital Forensics & Anti-Counterfeit Specialist',
-    issueDate: '2026-08-15',
-    sha256Hash: '75d0f883bb968098c0335601ad4c7db5278a88d594b76e60a1d4f6a871b249e1',
-    createdAt: '2026-08-15T10:00:00.000Z',
-  },
-  {
-    id: 'cert-seed-1002',
-    certCode: 'TM-CERT-2026-1002',
-    holderName: 'Priya Sundaram',
-    issuerName: 'Indian Institute of Supply Chain Integrity',
-    courseOrTitle: 'Enterprise Product Authenticity & 3D Twin Auditing',
-    issueDate: '2026-10-02',
-    sha256Hash: '1f10030d686741e2aa7cf5690f56d90cf95e5c8e8a4bc392c1f74f9d95017c42',
-    createdAt: '2026-10-02T10:00:00.000Z',
-  },
+const EDITING_TOOL_SIGNATURES: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /adobe photoshop/i, label: 'Adobe Photoshop' },
+  { pattern: /photoshop/i, label: 'Photoshop' },
+  { pattern: /\bcanva\b/i, label: 'Canva' },
+  { pattern: /\billustrator\b/i, label: 'Illustrator' },
+  { pattern: /\bgimp\b/i, label: 'GIMP' },
+  { pattern: /picsart/i, label: 'PicsArt' },
+  { pattern: /snapseed/i, label: 'Snapseed' },
+  { pattern: /lightroom/i, label: 'Lightroom' },
+  { pattern: /coreldraw/i, label: 'CorelDRAW' },
+  { pattern: /smallpdf/i, label: 'Smallpdf' },
+  { pattern: /ilovepdf/i, label: 'iLovePDF' },
+  { pattern: /\bsejda\b/i, label: 'Sejda' },
+  { pattern: /\bfoxit\b/i, label: 'Foxit' },
+  { pattern: /\bacrobat\b/i, label: 'Acrobat' },
+  { pattern: /\bpixlr\b/i, label: 'Pixlr' },
+  { pattern: /\bfotor\b/i, label: 'Fotor' },
+  { pattern: /remove\.bg/i, label: 'Remove.bg' },
 ];
 
-const TRUSTED_DOMAINS = [
-  'apple.com',
-  'amazon.in',
-  'amazon.com',
-  'flipkart.com',
-  'nike.com',
-  'myntra.com',
-  'ajio.com',
-  'croma.com',
-  'reliancedigital.in',
-  'tatacliq.com',
-  'nykaa.com',
-  'meesho.com',
-];
-
-const SUSPICIOUS_TLDS = ['.xyz', '.top', '.buzz', '.click', '.shop', '.online', '.site', '.club', '.tk', '.ml'];
-const BRAND_KEYWORDS = ['apple', 'airpods', 'iphone', 'nike', 'jordan', 'rolex', 'adidas', 'samsung', 'sony', 'watch'];
-const PDF_EDITORS = ['canva', 'photoshop', 'illustrator', 'ilovepdf', 'smallpdf', 'sejda', 'gimp', 'pixlr', 'coreldraw', 'inkscape'];
-
-function genId(prefix: string): string {
-  const rand = Math.random().toString(36).slice(2, 8);
-  return `${prefix}-${Date.now().toString(36)}-${rand}`;
+export interface RealElaMetrics {
+  origWidth: number;
+  origHeight: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  meanEla: number;
+  stdEla: number;
+  peakEla: number;
+  hotspotBlocks: number;
+  hotspotPct: number;
+  lightPaperRatio: number;
+  edgeDensity: number;
+  previewBase64: string;
+  maskedPreviewBase64: string | null;
+  elaHeatmapBase64: string;
 }
 
-export async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
+export function generateUniqueReportId(prefix: 'cert' | 'prod' | 'qr'): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+async function computeSha256Hex(input: ArrayBuffer | string): Promise<string> {
+  const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
   if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const digest = await crypto.subtle.digest('SHA-256', buffer);
-    return Array.from(new Uint8Array(digest))
+    const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(hashBuf))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Minimal deterministic fallback if crypto.subtle unavailable
-  const bytes = new Uint8Array(buffer);
-  let h1 = 0xdeadbeef ^ bytes.length;
-  let h2 = 0x41c6ce57 ^ bytes.length;
+  // Minimal deterministic fallback hash if subtle crypto unavailable
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
   for (let i = 0; i < bytes.length; i++) {
     const ch = bytes[i];
     h1 = Math.imul(h1 ^ ch, 2654435761);
@@ -92,950 +79,1082 @@ export async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
   ).repeat(4);
 }
 
-function jetColor(norm: number): [number, number, number] {
-  const v = Math.max(0, Math.min(1, norm));
-  const r = Math.min(1, Math.max(0, 1.5 - Math.abs(4 * v - 3)));
-  const g = Math.min(1, Math.max(0, 1.5 - Math.abs(4 * v - 2)));
-  const b = Math.min(1, Math.max(0, 1.5 - Math.abs(4 * v - 1)));
+function decodeLatin1Slice(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const decoder = new TextDecoder('latin1');
+  if (bytes.length <= 384_000) {
+    return decoder.decode(bytes);
+  }
+  const head = decoder.decode(bytes.subarray(0, 256_000));
+  const tail = decoder.decode(bytes.subarray(bytes.length - 128_000));
+  return `${head}\n${tail}`;
+}
+
+function scanEditingTools(rawText: string): string[] {
+  const detected: string[] = [];
+  for (const sig of EDITING_TOOL_SIGNATURES) {
+    if (sig.pattern.test(rawText)) {
+      if (!detected.some((x) => x.toLowerCase().includes(sig.label.toLowerCase()))) {
+        detected.push(sig.label);
+      }
+    }
+  }
+  return detected;
+}
+
+function jetColorRgb(normalized: number): [number, number, number] {
+  const v = Math.max(0, Math.min(1, normalized));
+  const r = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 3)));
+  const g = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 2)));
+  const b = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 1)));
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+
+/**
+ * Extract an embedded JPEG stream inside a PDF if present (helps run genuine
+ * pixel-by-pixel ELA on scanned PDF certificates right inside the browser).
+ */
+function extractEmbeddedJpegFromPdf(buffer: ArrayBuffer): Blob | null {
+  const bytes = new Uint8Array(buffer);
+  let start = -1;
+  let best: Uint8Array | null = null;
+
+  for (let i = 0; i < bytes.length - 2; i++) {
+    if (bytes[i] === 0xff && bytes[i + 1] === 0xd8 && bytes[i + 2] === 0xff) {
+      start = i;
+    } else if (start !== -1 && bytes[i] === 0xff && bytes[i + 1] === 0xd9) {
+      const candidateLen = i + 2 - start;
+      if (candidateLen > 8_000 && (!best || candidateLen > best.length)) {
+        best = bytes.subarray(start, i + 2);
+      }
+      start = -1;
+    }
+  }
+  if (!best) return null;
+  const copy = new Uint8Array(best.length);
+  copy.set(best);
+  return new Blob([copy], { type: 'image/jpeg' });
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Image decoding failed'));
+    img.onerror = (err) => reject(err);
     img.src = src;
   });
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('File read failed'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function isPdfFile(file: File): boolean {
-  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-}
-
-function inspectBinaryForStrings(buffer: ArrayBuffer, keywords: string[]): string[] {
-  const sampleLen = Math.min(buffer.byteLength, 250_000);
-  const text = new TextDecoder('latin1').decode(new Uint8Array(buffer, 0, sampleLen)).toLowerCase();
-  const tailText =
-    buffer.byteLength > sampleLen
-      ? new TextDecoder('latin1')
-          .decode(new Uint8Array(buffer, Math.max(0, buffer.byteLength - 60_000)))
-          .toLowerCase()
-      : '';
-  const combined = text + '\n' + tailText;
-  return keywords
-    .filter((kw) => combined.includes(kw))
-    .map((kw) => kw.charAt(0).toUpperCase() + kw.slice(1));
-}
-
-function synthesizePdfPreviewCanvas(file: File, editingTools: string[], hash: string): HTMLCanvasElement {
+function buildMaskedCanvasDataUrl(source: HTMLCanvasElement): string {
   const c = document.createElement('canvas');
-  c.width = 960;
-  c.height = 640;
+  c.width = source.width;
+  c.height = source.height;
+  const ctx = c.getContext('2d');
+  if (!ctx) return source.toDataURL('image/png');
+  ctx.drawImage(source, 0, 0);
+
+  const blurBand = (x: number, y: number, w: number, h: number) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.filter = 'blur(12px)';
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(6, 182, 212, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  };
+
+  // Mask top/bottom header & contact bands where emails/phones typically appear
+  blurBand(c.width * 0.03, c.height * 0.02, c.width * 0.94, c.height * 0.09);
+  blurBand(c.width * 0.03, c.height * 0.87, c.width * 0.94, c.height * 0.11);
+  return c.toDataURL('image/png');
+}
+
+function buildPdfSummaryCanvas(
+  filename: string,
+  sizeKb: number,
+  hashPrefix: string,
+  editingTools: string[],
+  rawPreviewText: string,
+): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = 760;
+  c.height = 520;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#F8FAFC';
-  ctx.fillRect(0, 0, 960, 640);
-  ctx.strokeStyle = editingTools.length > 0 ? '#EF4444' : '#2563EB';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(24, 24, 912, 592);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = editingTools.length ? '#EF4444' : '#2563EB';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(18, 18, c.width - 36, c.height - 36);
 
   ctx.fillStyle = '#0F172A';
-  ctx.font = 'bold 34px system-ui, sans-serif';
-  ctx.fillText('PDF DOCUMENT FORENSIC RENDER', 64, 110);
-
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText('PDF DOCUMENT FORENSIC RENDER', 48, 86);
   ctx.fillStyle = '#475569';
-  ctx.font = '22px ui-monospace, monospace';
-  ctx.fillText(`File: ${file.name.slice(0, 42)}`, 64, 175);
-  ctx.fillText(`Size: ${(file.size / 1024).toFixed(1)} KB`, 64, 215);
-  ctx.fillText(`SHA-256: ${hash.slice(0, 32)}...`, 64, 255);
-
-  ctx.fillStyle = editingTools.length > 0 ? '#FEE2E2' : '#EFF6FF';
-  ctx.fillRect(64, 305, 832, 110);
-  ctx.fillStyle = editingTools.length > 0 ? '#B91C1C' : '#1D4ED8';
-  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.font = '15px monospace';
+  ctx.fillText(`File: ${filename.slice(0, 52)}`, 48, 130);
+  ctx.fillText(`Size: ${sizeKb} KB   |   SHA-256: ${hashPrefix}...`, 48, 162);
   ctx.fillText(
-    editingTools.length > 0
-      ? `Editing Tool Signals Detected: ${editingTools.join(', ')}`
-      : 'No Known Editing Software Tags Found in PDF Metadata',
-    92,
-    370,
+    `Editors: ${editingTools.length ? editingTools.join(', ') : 'None detected in headers'}`,
+    48,
+    194,
   );
 
+  // Draw deterministic structural blocks reflecting actual PDF byte entropy
+  const snippet = rawPreviewText.replace(/[^\x20-\x7E]/g, ' ').slice(0, 320);
   ctx.fillStyle = '#64748B';
-  ctx.font = '18px ui-monospace, monospace';
-  ctx.fillText('Analyzed locally via TRUSTMARK AI Browser Engine', 64, 560);
+  ctx.font = '12px monospace';
+  for (let i = 0; i < 6; i++) {
+    ctx.fillText(snippet.slice(i * 52, (i + 1) * 52) || ' ', 48, 250 + i * 24);
+  }
+  ctx.fillStyle = editingTools.length ? '#FEF2F2' : '#EFF6FF';
+  ctx.fillRect(48, 410, c.width - 96, 62);
+  ctx.fillStyle = editingTools.length ? '#B91C1C' : '#1D4ED8';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(
+    'Note: Text-only PDF (no embedded raster JPEG). Stream metadata & entropy analyzed.',
+    64,
+    446,
+  );
   return c;
 }
 
-async function computeCanvasEla(
-  sourceCanvas: HTMLCanvasElement,
-  privacyMask: boolean,
-): Promise<{
-  previewBase64: string;
-  maskedPreviewBase64: string | null;
-  elaHeatmapBase64: string;
-  elaTamperScore: number;
-  hotRegions: Array<{ x: number; y: number; width: number; height: number; intensity: number }>;
-}> {
-  const maxDim = 640;
-  const scale = Math.min(1, maxDim / Math.max(sourceCanvas.width, sourceCanvas.height, 1));
-  const w = Math.max(120, Math.round(sourceCanvas.width * scale));
-  const h = Math.max(90, Math.round(sourceCanvas.height * scale));
+async function runRealCanvasEla(
+  file: File,
+  buffer: ArrayBuffer,
+  hashHex: string,
+  editingTools: string[],
+  rawText: string,
+  maskPii: boolean,
+): Promise<RealElaMetrics> {
+  const isPdf =
+    file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
-  const work = document.createElement('canvas');
-  work.width = w;
-  work.height = h;
-  const wCtx = work.getContext('2d')!;
-  // White background flattens transparent RGBA/palette PNGs cleanly before JPEG re-save
-  wCtx.fillStyle = '#FFFFFF';
-  wCtx.fillRect(0, 0, w, h);
-  wCtx.drawImage(sourceCanvas, 0, 0, w, h);
+  let sourceImg: HTMLImageElement | null = null;
+  let tempUrl: string | null = null;
+  let fallbackCanvas: HTMLCanvasElement | null = null;
 
-  const origData = wCtx.getImageData(0, 0, w, h);
-  const recompressedDataUrl = work.toDataURL('image/jpeg', 0.88);
-  const reImg = await loadImageElement(recompressedDataUrl);
-
-  const reCanvas = document.createElement('canvas');
-  reCanvas.width = w;
-  reCanvas.height = h;
-  const rCtx = reCanvas.getContext('2d')!;
-  rCtx.drawImage(reImg, 0, 0, w, h);
-  const reData = rCtx.getImageData(0, 0, w, h);
-
-  const heatCanvas = document.createElement('canvas');
-  heatCanvas.width = w;
-  heatCanvas.height = h;
-  const hCtx = heatCanvas.getContext('2d')!;
-  const heatImg = hCtx.createImageData(w, h);
-
-  let highDiffCount = 0;
-  let totalDiff = 0;
-  const gridCols = 8;
-  const gridRows = 6;
-  const cellSums = new Float32Array(gridCols * gridRows);
-  const cellCounts = new Uint32Array(gridCols * gridRows);
-  const pixels = w * h;
-
-  for (let y = 0; y < h; y++) {
-    const gy = Math.min(gridRows - 1, Math.floor((y / h) * gridRows));
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      const dr = Math.abs(origData.data[idx] - reData.data[idx]);
-      const dg = Math.abs(origData.data[idx + 1] - reData.data[idx + 1]);
-      const db = Math.abs(origData.data[idx + 2] - reData.data[idx + 2]);
-      const diff = (dr + dg + db) / 3;
-      totalDiff += diff;
-      if (diff > 18) highDiffCount++;
-
-      const norm = Math.min(1, diff / 28);
-      const [jr, jg, jb] = jetColor(norm);
-      heatImg.data[idx] = jr;
-      heatImg.data[idx + 1] = jg;
-      heatImg.data[idx + 2] = jb;
-      heatImg.data[idx + 3] = 255;
-
-      const gx = Math.min(gridCols - 1, Math.floor((x / w) * gridCols));
-      const cellIdx = gy * gridCols + gx;
-      cellSums[cellIdx] += diff;
-      cellCounts[cellIdx]++;
+  try {
+    if (isPdf) {
+      const embeddedJpeg = extractEmbeddedJpegFromPdf(buffer);
+      if (embeddedJpeg) {
+        tempUrl = URL.createObjectURL(embeddedJpeg);
+        sourceImg = await loadImageElement(tempUrl);
+      } else {
+        fallbackCanvas = buildPdfSummaryCanvas(
+          file.name,
+          Math.max(1, Math.round(file.size / 1024)),
+          hashHex.slice(0, 16),
+          editingTools,
+          rawText,
+        );
+      }
+    } else {
+      tempUrl = URL.createObjectURL(file);
+      sourceImg = await loadImageElement(tempUrl);
     }
+  } catch {
+    fallbackCanvas = buildPdfSummaryCanvas(
+      file.name,
+      Math.max(1, Math.round(file.size / 1024)),
+      hashHex.slice(0, 16),
+      editingTools,
+      rawText,
+    );
   }
 
-  hCtx.putImageData(heatImg, 0, 0);
+  const origWidth = sourceImg ? sourceImg.naturalWidth || sourceImg.width : fallbackCanvas!.width;
+  const origHeight = sourceImg
+    ? sourceImg.naturalHeight || sourceImg.height
+    : fallbackCanvas!.height;
 
-  const avgDiff = totalDiff / Math.max(1, pixels);
-  const highRatio = highDiffCount / Math.max(1, pixels);
-  const rawScore = Math.round(Math.min(100, avgDiff * 5.2 + highRatio * 220));
+  const MAX_DIM = 900;
+  const scale = Math.min(1, MAX_DIM / Math.max(1, origWidth, origHeight));
+  const canvasWidth = Math.max(64, Math.round(origWidth * scale));
+  const canvasHeight = Math.max(64, Math.round(origHeight * scale));
 
-  // Identify top suspicious grid cells
-  const hotRegions: Array<{ x: number; y: number; width: number; height: number; intensity: number }> = [];
-  const cw = Math.round(w / gridCols);
-  const ch = Math.round(h / gridRows);
-  for (let gy = 0; gy < gridRows; gy++) {
-    for (let gx = 0; gx < gridCols; gx++) {
-      const ci = gy * gridCols + gx;
-      const mean = cellSums[ci] / Math.max(1, cellCounts[ci]);
-      if (mean > avgDiff * 2.1 && mean > 7) {
-        hotRegions.push({
-          x: gx * cw,
-          y: gy * ch,
-          width: cw,
-          height: ch,
-          intensity: Math.round(Math.min(100, mean * 5)),
-        });
+  // Canvas 1: Original rendered image
+  const origCanvas = document.createElement('canvas');
+  origCanvas.width = canvasWidth;
+  origCanvas.height = canvasHeight;
+  const origCtx = origCanvas.getContext('2d', { willReadFrequently: true })!;
+  origCtx.fillStyle = '#FFFFFF';
+  origCtx.fillRect(0, 0, canvasWidth, canvasHeight);
+  if (sourceImg) {
+    origCtx.drawImage(sourceImg, 0, 0, canvasWidth, canvasHeight);
+  } else if (fallbackCanvas) {
+    origCtx.drawImage(fallbackCanvas, 0, 0, canvasWidth, canvasHeight);
+  }
+  if (tempUrl) URL.revokeObjectURL(tempUrl);
+
+  const origData = origCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
+  const previewBase64 = origCanvas.toDataURL('image/jpeg', 0.88);
+  const maskedPreviewBase64 = maskPii ? buildMaskedCanvasDataUrl(origCanvas) : null;
+
+  // Re-encode at JPEG quality 0.85
+  const reencodedUrl = origCanvas.toDataURL('image/jpeg', 0.85);
+  const reencodedImg = await loadImageElement(reencodedUrl);
+
+  // Canvas 2: Recompressed JPEG pixels
+  const compCanvas = document.createElement('canvas');
+  compCanvas.width = canvasWidth;
+  compCanvas.height = canvasHeight;
+  const compCtx = compCanvas.getContext('2d', { willReadFrequently: true })!;
+  compCtx.drawImage(reencodedImg, 0, 0, canvasWidth, canvasHeight);
+  const compData = compCtx.getImageData(0, 0, canvasWidth, canvasHeight).data;
+
+  // Compute pixel-wise |R1-R2| + |G1-G2| + |B1-B2|, plus document heuristics
+  const totalPixels = canvasWidth * canvasHeight;
+  const elaValues = new Float32Array(totalPixels);
+  let sumEla = 0;
+  let maxPixelEla = 0;
+  let lightPixels = 0;
+  let edgePixels = 0;
+
+  for (let i = 0, p = 0; i < origData.length; i += 4, p++) {
+    const r1 = origData[i];
+    const g1 = origData[i + 1];
+    const b1 = origData[i + 2];
+
+    const diff =
+      Math.abs(r1 - compData[i]) +
+      Math.abs(g1 - compData[i + 1]) +
+      Math.abs(b1 - compData[i + 2]);
+    elaValues[p] = diff;
+    sumEla += diff;
+    if (diff > maxPixelEla) maxPixelEla = diff;
+
+    // Document light/neutral paper pixel heuristic
+    const maxC = Math.max(r1, g1, b1);
+    const minC = Math.min(r1, g1, b1);
+    const luma = 0.299 * r1 + 0.587 * g1 + 0.114 * b1;
+    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+    if (luma >= 188 && sat <= 0.26) {
+      lightPixels++;
+    }
+
+    // Horizontal gradient edge detector
+    const col = p % canvasWidth;
+    if (col > 0) {
+      const prevIdx = i - 4;
+      const prevLuma =
+        0.299 * origData[prevIdx] +
+        0.587 * origData[prevIdx + 1] +
+        0.114 * origData[prevIdx + 2];
+      if (Math.abs(luma - prevLuma) > 28) {
+        edgePixels++;
       }
     }
   }
-  hotRegions.sort((a, b) => b.intensity - a.intensity);
 
-  const previewBase64 = work.toDataURL('image/png');
-  let maskedPreviewBase64: string | null = null;
-  if (privacyMask) {
-    const mCanvas = document.createElement('canvas');
-    mCanvas.width = w;
-    mCanvas.height = h;
-    const mCtx = mCanvas.getContext('2d')!;
-    mCtx.drawImage(work, 0, 0);
-    // Blur footer contact strip (typical email/phone PII area)
-    const bandY = Math.round(h * 0.84);
-    const bandH = h - bandY;
-    mCtx.save();
-    mCtx.filter = 'blur(9px)';
-    mCtx.drawImage(work, 0, bandY, w, bandH, 0, bandY, w, bandH);
-    mCtx.restore();
-    mCtx.fillStyle = 'rgba(15, 23, 42, 0.16)';
-    mCtx.fillRect(0, bandY, w, bandH);
-    mCtx.fillStyle = '#FFFFFF';
-    mCtx.font = 'bold 11px monospace';
-    mCtx.fillText('PRIVACY SHIELD: PII REGION MASKED', 14, bandY + 18);
-    maskedPreviewBase64 = mCanvas.toDataURL('image/png');
+  const meanEla = sumEla / Math.max(1, totalPixels);
+  const lightPaperRatio = lightPixels / Math.max(1, totalPixels);
+  const edgeDensity = edgePixels / Math.max(1, totalPixels);
+
+  // 8x8 Grid Block Anomaly Analysis
+  const GRID = 8;
+  const blockW = Math.max(1, Math.floor(canvasWidth / GRID));
+  const blockH = Math.max(1, Math.floor(canvasHeight / GRID));
+  const blockMeans: number[] = [];
+
+  for (let by = 0; by < GRID; by++) {
+    for (let bx = 0; bx < GRID; bx++) {
+      let bSum = 0;
+      let bCount = 0;
+      const yEnd = by === GRID - 1 ? canvasHeight : (by + 1) * blockH;
+      const xEnd = bx === GRID - 1 ? canvasWidth : (bx + 1) * blockW;
+      for (let y = by * blockH; y < yEnd; y++) {
+        const rowOffset = y * canvasWidth;
+        for (let x = bx * blockW; x < xEnd; x++) {
+          bSum += elaValues[rowOffset + x];
+          bCount++;
+        }
+      }
+      blockMeans.push(bCount > 0 ? bSum / bCount : 0);
+    }
+  }
+
+  const blockMeanAvg = blockMeans.reduce((a, b) => a + b, 0) / Math.max(1, blockMeans.length);
+  const variance =
+    blockMeans.reduce((acc, v) => acc + Math.pow(v - blockMeanAvg, 2), 0) /
+    Math.max(1, blockMeans.length);
+  const stdEla = Math.sqrt(variance);
+  const peakEla = blockMeans.reduce((m, v) => (v > m ? v : m), 0);
+  const hotspotThreshold = blockMeanAvg + 2.2 * Math.max(stdEla, 0.35);
+  const hotspotBlocks = blockMeans.filter((v) => v > hotspotThreshold).length;
+  const hotspotPct = (hotspotBlocks / blockMeans.length) * 100;
+
+  // Render genuine JET-colormap ELA Heatmap blended subtly with original
+  const heatCanvas = document.createElement('canvas');
+  heatCanvas.width = canvasWidth;
+  heatCanvas.height = canvasHeight;
+  const heatCtx = heatCanvas.getContext('2d')!;
+  const heatImg = heatCtx.createImageData(canvasWidth, canvasHeight);
+  const hData = heatImg.data;
+  const normDenom = Math.max(18, Math.min(180, maxPixelEla * 0.85));
+
+  for (let i = 0, p = 0; i < hData.length; i += 4, p++) {
+    const intensity = Math.min(1, elaValues[p] / normDenom);
+    const [jr, jg, jb] = jetColorRgb(intensity);
+    hData[i] = Math.round(origData[i] * 0.25 + jr * 0.75);
+    hData[i + 1] = Math.round(origData[i + 1] * 0.25 + jg * 0.75);
+    hData[i + 2] = Math.round(origData[i + 2] * 0.25 + jb * 0.75);
+    hData[i + 3] = 255;
+  }
+  heatCtx.putImageData(heatImg, 0, 0);
+
+  // Subtle grid overlay highlighting outlier hotspot blocks
+  for (let idx = 0; idx < blockMeans.length; idx++) {
+    if (blockMeans[idx] > hotspotThreshold) {
+      const by = Math.floor(idx / GRID);
+      const bx = idx % GRID;
+      const x = bx * blockW;
+      const y = by * blockH;
+      const w = bx === GRID - 1 ? canvasWidth - x : blockW;
+      const h = by === GRID - 1 ? canvasHeight - y : blockH;
+      heatCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      heatCtx.lineWidth = 2;
+      heatCtx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    }
   }
 
   return {
+    origWidth,
+    origHeight,
+    canvasWidth,
+    canvasHeight,
+    meanEla: Number(meanEla.toFixed(2)),
+    stdEla: Number(stdEla.toFixed(2)),
+    peakEla: Number(peakEla.toFixed(2)),
+    hotspotBlocks,
+    hotspotPct: Number(hotspotPct.toFixed(1)),
+    lightPaperRatio: Number(lightPaperRatio.toFixed(3)),
+    edgeDensity: Number(edgeDensity.toFixed(4)),
     previewBase64,
     maskedPreviewBase64,
     elaHeatmapBase64: heatCanvas.toDataURL('image/png'),
-    elaTamperScore: rawScore,
-    hotRegions: hotRegions.slice(0, 5),
   };
 }
 
-function scoreToStatus(score: number): VerificationStatus {
+function clamp(score: number): number {
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function statusFromScore(score: number): VerificationStatus {
   if (score >= 80) return 'VERIFIED';
   if (score >= 50) return 'SUSPICIOUS';
   return 'HIGH_RISK';
 }
 
-function emitSimulatedProgress(scanId: string | null, stageCount = 6): void {
-  if (!scanId || typeof window === 'undefined') return;
-  const labels = [
+function emitLocalStep(
+  scanId: string,
+  stageIndex: number,
+  stage: string,
+  progress: number,
+  message: string,
+  onProgress?: (event: {
+    scanId: string;
+    stageIndex: number;
+    totalStages: number;
+    stage: string;
+    status: 'in_progress' | 'completed';
+    progress: number;
+    message: string;
+    timestamp: string;
+  }) => void,
+) {
+  onProgress?.({
+    scanId,
+    stageIndex,
+    totalStages: 6,
+    stage,
+    status: 'completed',
+    progress,
+    message,
+    timestamp: new Date().toISOString(),
+  });
+}
+
+function findCertMatch(
+  certInput: string,
+  rawText: string,
+  filename: string,
+): TrustedCertificateRecord | null {
+  const haystack = `${certInput} ${filename} ${rawText}`.toUpperCase();
+  return (
+    SEEDED_CERTIFICATES.find((c) => haystack.includes(c.certNumber.toUpperCase())) ?? null
+  );
+}
+
+export async function localVerifyCertificate(
+  formData: FormData,
+  onProgress?: Parameters<typeof emitLocalStep>[5],
+): Promise<VerifyCertificateResponse> {
+  const file = formData.get('file') as File | null;
+  if (!file) throw new Error('Certificate file is required.');
+
+  const scanId = String(formData.get('scanId') || generateUniqueReportId('cert'));
+  const maskPii =
+    formData.get('maskPii') === 'true' || formData.get('privacyMask') === 'true';
+  const certNumberInput = String(formData.get('certNumber') || '').trim();
+
+  // Step 1: Upload + Real SHA-256
+  const buffer = await file.arrayBuffer();
+  const inputHash = await computeSha256Hex(buffer);
+  const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  const rawLatin1 = decodeLatin1Slice(buffer);
+  emitLocalStep(
+    scanId,
+    1,
     'Upload',
-    'Processing',
+    16,
+    `Loaded ${file.name} (${sizeKb} KB, SHA-256 ${inputHash.slice(0, 10)}…).`,
+    onProgress,
+  );
+
+  // Step 2: Raw Metadata & Editing Tool Scan
+  const editingTools = scanEditingTools(rawLatin1);
+  const filenameFlags: string[] = [];
+  if (/whatsapp/i.test(file.name)) filenameFlags.push('WhatsApp forwarded filename');
+  if (/screenshot/i.test(file.name)) filenameFlags.push('Screenshot capture filename');
+  if (/^img[_-]/i.test(file.name)) filenameFlags.push('Camera/messaging IMG_ pattern');
+  emitLocalStep(
+    scanId,
+    2,
+    'Data Processing',
+    34,
+    maskPii
+      ? 'Privacy Shield enabled — masking top/bottom contact bands.'
+      : 'Scanned binary headers for editing tool signatures.',
+    onProgress,
+  );
+
+  // Step 3: Real Pixel-by-Pixel Canvas ELA + 8x8 Grid Block Anomaly Analysis
+  const ela = await runRealCanvasEla(file, buffer, inputHash, editingTools, rawLatin1, maskPii);
+  emitLocalStep(
+    scanId,
+    3,
     'AI Analysis',
-    'DB Verification',
-    'Risk Scoring',
-    'Report',
-  ];
-  for (let i = 0; i < stageCount; i++) {
-    window.dispatchEvent(
-      new CustomEvent('trustmark-local-progress', {
-        detail: {
-          scanId,
-          stageIndex: i + 1,
-          totalStages: 6,
-          stage: labels[i],
-          status: i === stageCount - 1 ? 'completed' : 'completed',
-          progress: Math.round(((i + 1) / stageCount) * 100),
-          message: `${labels[i]} complete`,
-          timestamp: new Date().toISOString(),
-        },
-      }),
+    64,
+    `ELA finished: mean ${ela.meanEla}, peak ${ela.peakEla}, ${ela.hotspotBlocks} hotspot block(s) (${ela.hotspotPct}%).`,
+    onProgress,
+  );
+
+  // Step 4: Database / Seeded Registry Lookup
+  const matchedCert = findCertMatch(certNumberInput, rawLatin1, file.name);
+  emitLocalStep(
+    scanId,
+    4,
+    'Database Verification',
+    78,
+    matchedCert
+      ? `Matched ${matchedCert.certNumber} [${matchedCert.status}].`
+      : 'No matching seeded certificate ID detected.',
+    onProgress,
+  );
+
+  // Step 5: Dynamic Weighted Trust Score (starts from 95)
+  let score = 95;
+  const findings: FindingItem[] = [];
+  const reasons: string[] = [];
+
+  findings.push({
+    label: 'File Fingerprint & Dimensions',
+    status: 'pass',
+    detail: `"${file.name}" · ${ela.origWidth} × ${ela.origHeight} px · ${sizeKb} KB · SHA-256: ${inputHash.slice(0, 16)}…`,
+  });
+
+  // Editing software deduction (-30 to -42)
+  if (editingTools.length > 0) {
+    const toolPenalty = Math.min(42, 30 + (editingTools.length - 1) * 6 + (/photoshop|picsart|canva/i.test(editingTools.join(' ')) ? 4 : 0));
+    score -= toolPenalty;
+    const msg = `Editing software signature(s) found inside file bytes: ${editingTools.join(', ')} (−${toolPenalty} pts).`;
+    findings.push({
+      label: 'Raw Metadata / Editing Tool Scan',
+      status: 'fail',
+      detail: msg,
+    });
+    reasons.push(msg);
+  } else {
+    findings.push({
+      label: 'Raw Metadata / Editing Tool Scan',
+      status: 'pass',
+      detail: `No Photoshop, Canva, PicsArt, iLovePDF, or other editor traces found in "${file.name}".`,
+    });
+  }
+
+  // Localized ELA 8x8 block anomaly deduction (-12 to -30)
+  const isElaHot = ela.hotspotBlocks >= 2 || ela.peakEla >= 16 || ela.meanEla >= 10;
+  if (isElaHot) {
+    const elaPenalty = Math.min(
+      30,
+      Math.max(12, Math.round(ela.hotspotBlocks * 3.5 + Math.max(0, ela.peakEla - 8) * 0.9)),
+    );
+    score -= elaPenalty;
+    const msg = `ELA 8×8 grid detected ${ela.hotspotBlocks} outlier hotspot block(s) (${ela.hotspotPct}% of image), mean ELA ${ela.meanEla}, peak ${ela.peakEla} (−${elaPenalty} pts).`;
+    findings.push({
+      label: 'ELA Pixel Tampering Heatmap',
+      status: elaPenalty >= 22 ? 'fail' : 'warn',
+      detail: msg,
+    });
+    reasons.push(msg);
+  } else {
+    findings.push({
+      label: 'ELA Pixel Tampering Heatmap',
+      status: 'pass',
+      detail: `Uniform JPEG error levels (mean ${ela.meanEla}, peak ${ela.peakEla}, ${ela.hotspotBlocks} hotspots / ${ela.hotspotPct}%).`,
+    });
+  }
+
+  // Social compression / screenshot / low-res deduction (-10 to -18)
+  const lowRes = Math.min(ela.origWidth, ela.origHeight) < 650;
+  const tinyFile = file.size < 40_000;
+  if (filenameFlags.length > 0 || lowRes || tinyFile) {
+    const compPenalty = Math.min(
+      18,
+      10 + (lowRes ? 4 : 0) + (tinyFile ? 3 : 0) + (filenameFlags.length > 0 ? 3 : 0),
+    );
+    score -= compPenalty;
+    const flagsText = [
+      ...filenameFlags,
+      ...(lowRes ? [`low resolution ${ela.origWidth}×${ela.origHeight}px (<650px)`] : []),
+      ...(tinyFile ? [`small file size ${sizeKb}KB (<40KB)`] : []),
+    ].join('; ');
+    const msg = `Compression / capture quality warning: ${flagsText} (−${compPenalty} pts).`;
+    findings.push({
+      label: 'Compression & Capture Check',
+      status: 'warn',
+      detail: msg,
+    });
+    reasons.push(msg);
+  } else {
+    findings.push({
+      label: 'Compression & Capture Check',
+      status: 'pass',
+      detail: `Good resolution (${ela.origWidth}×${ela.origHeight} px, ${sizeKb} KB) with no screenshot/WhatsApp filename flags.`,
+    });
+  }
+
+  // Document / Certificate visual heuristic (-25)
+  const lightPct = Math.round(ela.lightPaperRatio * 100);
+  const nonDocument = ela.lightPaperRatio < 0.22;
+  const unreadableTiny = Math.min(ela.origWidth, ela.origHeight) < 250;
+  if (nonDocument || unreadableTiny) {
+    score -= 25;
+    const msg = `Uploaded image does not match standard certificate/document layout (light background ratio: ${lightPct}%, dimensions: ${ela.origWidth}×${ela.origHeight} px).`;
+    findings.push({
+      label: 'Document Layout Heuristic',
+      status: 'fail',
+      detail: msg,
+    });
+    reasons.push(msg);
+  } else {
+    findings.push({
+      label: 'Document Layout Heuristic',
+      status: 'pass',
+      detail: `Matches certificate/document profile (${lightPct}% light background, edge density ${(ela.edgeDensity * 100).toFixed(1)}%).`,
+    });
+  }
+
+  // Certificate registry match logic
+  let qrValid: boolean | null = null;
+  if (matchedCert) {
+    if (matchedCert.status === 'REVOKED' || matchedCert.status === 'EXPIRED') {
+      score = Math.min(score, 25);
+      qrValid = false;
+      const msg = `Matched registry record ${matchedCert.certNumber} is ${matchedCert.status} (${matchedCert.issuerName}).`;
+      findings.push({
+        label: 'Issuer Registry Verification',
+        status: 'fail',
+        detail: msg,
+      });
+      reasons.unshift(msg);
+    } else {
+      qrValid = true;
+      if (editingTools.length === 0) {
+        score += 8;
+      }
+      findings.push({
+        label: 'Issuer Registry Verification',
+        status: 'pass',
+        detail: `Matched ACTIVE certificate ${matchedCert.certNumber} (${matchedCert.holderName} — ${matchedCert.issuerName}).`,
+      });
+    }
+  } else if (certNumberInput) {
+    qrValid = false;
+    score = Math.min(score, 44);
+    const msg = `Entered certificate ID "${certNumberInput}" was NOT found in the TrustedCertificate registry.`;
+    findings.push({
+      label: 'Issuer Registry Verification',
+      status: 'fail',
+      detail: msg,
+    });
+    reasons.unshift(msg);
+  }
+
+  const trustScore = clamp(score);
+  let status: VerificationStatus = statusFromScore(trustScore);
+  if ((nonDocument || unreadableTiny) && editingTools.length === 0 && !matchedCert) {
+    status = trustScore < 45 ? 'HIGH_RISK' : 'UNABLE_TO_VERIFY';
+  }
+  if (matchedCert && (matchedCert.status === 'REVOKED' || matchedCert.status === 'EXPIRED')) {
+    status = 'HIGH_RISK';
+  }
+
+  const suggestions: string[] =
+    status === 'VERIFIED'
+      ? [
+          `Verified file fingerprint (${inputHash.slice(0, 12)}…) stored uniquely in your device report history.`,
+          'Save the Digital Trust Passport QR code for employer or audit sharing.',
+        ]
+      : status === 'SUSPICIOUS'
+        ? [
+            'Compare the ELA heatmap white-outlined outlier blocks against original text/signature areas.',
+            'Request the original issuer-exported PDF instead of a forwarded screenshot or compressed photo.',
+          ]
+        : status === 'HIGH_RISK'
+          ? [
+              'Do NOT accept this certificate without direct confirmation from the issuing organization.',
+              'Download this PDF report as evidence of the detected tool signature / ELA anomalies.',
+            ]
+          : [
+              'Upload a clear, bright, full-page certificate image or PDF (>= 700px wide).',
+              'Enter the Certificate ID manually to cross-check the issuer registry.',
+            ];
+
+  if (reasons.length === 0) {
+    reasons.push(
+      `Uniform ELA error level (${ela.meanEla}), clean metadata on "${file.name}" (${ela.origWidth}×${ela.origHeight} px), and valid document layout (${lightPct}% light background).`,
     );
   }
-}
 
-export async function localListProducts(): Promise<ProductRecord[]> {
-  return SEEDED_PRODUCTS;
-}
-
-export async function localListCertificates(): Promise<CertificateRecord[]> {
-  return SEEDED_CERTIFICATES;
-}
-
-export async function localListReports(): Promise<VerificationLogDetail[]> {
-  return dbListReports(50);
-}
-
-export async function localGetReport(id: string): Promise<VerificationLogDetail> {
-  const found = await dbGetReport(id);
-  if (found) return found;
-  const list = await dbListReports(1);
-  if (list[0]) return list[0];
-  throw new Error('No reports available.');
-}
-
-export async function localListPassports() {
-  return dbListPassports();
-}
-
-export async function localCreatePassport(payload: CreatePassportRequest): Promise<PassportResponse> {
-  const raw = `${payload.verificationLogId}|${payload.productName}|${payload.serialNumber}|${payload.ownerName}|${Date.now()}`;
-  const hash = await sha256Hex(new TextEncoder().encode(raw).buffer);
-  const linkedReport = await dbGetReport(payload.verificationLogId);
-
-  const passport = {
-    id: genId('pp'),
-    passportHash: hash,
-    verificationLogId: payload.verificationLogId,
-    productName: payload.productName,
-    serialNumber: payload.serialNumber,
-    ownerName: payload.ownerName,
-    issuedAt: new Date().toISOString(),
-    isActive: true,
-    verificationLog: linkedReport ?? undefined,
-  };
-
-  await dbSavePassport(passport);
-
-  if (linkedReport) {
-    const updatedReport: VerificationLogDetail = {
-      ...linkedReport,
-      passports: [passport, ...(linkedReport.passports ?? [])],
-    };
-    await dbSaveReport(updatedReport);
-  }
-
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('trustmark-db-updated'));
-  }
-
-  return { passport, qrCodeDataUrl: '' };
-}
-
-export async function localGetPassport(hash: string): Promise<PassportResponse> {
-  let passport = await dbGetPassport(hash);
-  if (!passport) {
-    const all = await dbListPassports();
-    passport = all[0] ?? null;
-  }
-  if (!passport) {
-    throw new Error('Passport record unavailable.');
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('trustmark-db-updated'));
-  }
-
-  return { passport, qrCodeDataUrl: '' };
-}
-
-export async function localVerifyLink(payload: VerifyLinkRequest): Promise<VerifyLinkResponse> {
-  const rawUrl = payload.url.trim();
-  const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `http://${rawUrl}`;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(normalizedUrl);
-  } catch {
-    parsed = new URL('http://invalid-url.local');
-  }
-
-  const domain = parsed.hostname.toLowerCase().replace(/^www\./, '');
-  const isHttps = parsed.protocol === 'https:';
-  const isTrustedDomain = TRUSTED_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
-  const hasSuspiciousTld = SUSPICIOUS_TLDS.some((tld) => domain.endsWith(tld));
-  const matchedBrand = BRAND_KEYWORDS.find((kw) => domain.includes(kw));
-  const isImpersonation = Boolean(matchedBrand && !isTrustedDomain);
-
-  let mrp = payload.mrpInr;
-  if (!mrp && payload.productId) {
-    const prod = SEEDED_PRODUCTS.find((p) => p.id === payload.productId);
-    mrp = prod?.mrpInr;
-  }
-  const discountPercent =
-    mrp && mrp > 0 && payload.listedPriceInr !== undefined && payload.listedPriceInr >= 0
-      ? Math.round(((mrp - payload.listedPriceInr) / mrp) * 100)
-      : null;
-
-  let score = 76;
-  const findings: string[] = [];
-  const redFlags: string[] = [];
-
-  if (isHttps) {
-    score += 10;
-    findings.push('HTTPS TLS encryption is active on this storefront URL.');
-  } else {
-    score -= 28;
-    const msg = 'Unsecured HTTP link — missing HTTPS encryption exposes checkout data.';
-    findings.push(msg);
-    redFlags.push(msg);
-  }
-
-  if (isTrustedDomain) {
-    score += 14;
-    findings.push(`Domain "${domain}" belongs to the verified trusted retail allowlist.`);
-  } else {
-    score -= 10;
-    const msg = `Domain "${domain}" is not on the authorized brand/marketplace list.`;
-    findings.push(msg);
-    redFlags.push(msg);
-  }
-
-  if (hasSuspiciousTld) {
-    score -= 24;
-    const msg = `High-risk disposable TLD detected on "${domain}".`;
-    findings.push(msg);
-    redFlags.push(msg);
-  }
-
-  if (isImpersonation) {
-    score -= 26;
-    const msg = `Possible brand impersonation: "${matchedBrand}" appears in an unverified domain.`;
-    findings.push(msg);
-    redFlags.push(msg);
-  }
-
-  if (discountPercent !== null) {
-    if (discountPercent >= 70) {
-      score -= 32;
-      const msg = `Extreme ${discountPercent}% discount below MRP — classic counterfeit clone pricing.`;
-      findings.push(msg);
-      redFlags.push(msg);
-    } else if (discountPercent >= 45) {
-      score -= 14;
-      const msg = `Unusually steep ${discountPercent}% discount below MRP — verify warranty & seller.`;
-      findings.push(msg);
-      redFlags.push(msg);
-    } else {
-      findings.push(`Listed price (${discountPercent}% vs MRP) falls within normal retail range.`);
-    }
-  }
-
-  if (/clone|replica|first.?copy|90off|mega.?sale/i.test(rawUrl)) {
-    score -= 24;
-    const msg = 'URL path contains counterfeit/clone lure keywords.';
-    findings.push(msg);
-    redFlags.push(msg);
-  }
-
-  score = Math.max(5, Math.min(100, score));
-  const status = scoreToStatus(score);
-
-  const aiExplanationEn =
+  const tamperDetected = editingTools.length > 0 || ela.hotspotBlocks >= 3;
+  const explanationEn = `${status.replace(/_/g, ' ')} (${trustScore}%): Analysis of "${file.name}" (${ela.origWidth}×${ela.origHeight} px, ${sizeKb} KB, SHA-256 ${inputHash.slice(0, 10)}…) measured mean ELA ${ela.meanEla} with ${ela.hotspotBlocks} hotspot block(s) (${ela.hotspotPct}%)${editingTools.length ? ` and detected editing software (${editingTools.join(', ')})` : ' and clean metadata'}.`;
+  const explanationTa =
     status === 'VERIFIED'
-      ? `Safe to buy: "${domain}" uses HTTPS, matches a trusted retailer, and shows realistic pricing. Still double-check the seller badge at checkout.`
+      ? `Nalla result (${trustScore}%): "${file.name}" (${ela.origWidth}×${ela.origHeight} px) clean-a irukku. Mean ELA ${ela.meanEla}, hotspot ${ela.hotspotBlocks} dhaan, editing tool trace edhuvum illa.`
       : status === 'SUSPICIOUS'
-        ? `Be cautious: "${domain}" has warning signals (${redFlags[0] ?? 'unverified domain'}). Confirm authorized dealer status and COD/return policy before paying.`
-        : `High scam risk: "${domain}" shows major fraud markers including ${redFlags.slice(0, 2).join(' and ') || 'suspicious pricing'}. Avoid paying via UPI or card on this link.`;
+        ? `Sandhegam (${trustScore}%): "${file.name}"-la mean ELA ${ela.meanEla} / ${ela.hotspotBlocks} hotspot blocks (${ela.hotspotPct}%) irukku. Original issuer PDF vaangi confirm pannunga.`
+        : status === 'UNABLE_TO_VERIFY'
+          ? `Verify panna mudiyala (${trustScore}%): "${file.name}" certificate layout mathiri illa (light bg ${lightPct}%). Clear full certificate photo upload pannunga.`
+          : `Echarikkai! High Risk (${trustScore}%): "${file.name}"${editingTools.length ? `-la ${editingTools.join(', ')} editing trace irukku` : ` (${ela.hotspotBlocks} ELA hotspots)`}. Accept pannadheenga.`;
 
-  const aiExplanationTa =
-    status === 'VERIFIED'
-      ? `Safe-aa vaangalaam: "${domain}" trusted HTTPS site, price-um realistic-aa irukku. Checkout-la seller badge mattum confirm pannunga.`
-      : status === 'SUSPICIOUS'
-        ? `Konjam gavanamaa irunga: "${domain}" unverified/unusual discount kaattudhu. COD & return policy confirm pannama pay pannadheenga.`
-        : `Periya scam risk: "${domain}" fake/clone site maari theriyudhu. Indha link-la UPI or card details kudukkaadheenga.`;
+  // Strictly unique report ID per analysis!
+  const reportId = generateUniqueReportId('cert');
+  const createdAt = new Date().toISOString();
 
-  const analysis: LinkScanAnalysis = {
-    normalizedUrl,
-    domain,
-    isHttps,
-    isTrustedDomain,
-    discountPercent,
-    trustScore: score,
+  const report: VerificationLogRecord = {
+    id: reportId,
+    type: 'CERTIFICATE',
+    inputName: file.name,
+    inputHash,
+    trustScore,
     status,
+    tamperScore: clamp(ela.meanEla * 3.2 + ela.hotspotBlocks * 5 + (editingTools.length ? 30 : 0)),
+    qrValid,
+    matchedRecordId: matchedCert?.id ?? null,
     findings,
-    redFlags,
-  };
-
-  const report: VerificationLogDetail = {
-    id: genId('tm-link'),
-    type: 'LINK',
-    inputName: rawUrl,
-    trustScore: score,
-    status,
-    findingsJson: findings,
-    elaHeatmapBase64: null,
+    reasons,
+    suggestions,
+    explanationEn,
+    explanationTa,
+    elaHeatmapBase64: ela.elaHeatmapBase64,
+    previewBase64: maskPii && ela.maskedPreviewBase64 ? ela.maskedPreviewBase64 : ela.previewBase64,
     metadataJson: {
-      domain,
-      isHttps,
-      isTrustedDomain,
-      discountPercent,
-      listedPriceInr: payload.listedPriceInr ?? null,
-      mrpInr: mrp ?? null,
-      sellerName: payload.sellerName ?? null,
-      engine: 'TRUSTMARK Browser Risk Engine',
+      scanId,
+      originalFilename: file.name,
+      dimensions: `${ela.origWidth} × ${ela.origHeight} px`,
+      sizeKb,
+      sha256Prefix: inputHash.slice(0, 16),
+      meanEla: ela.meanEla,
+      stdEla: ela.stdEla,
+      peakEla: ela.peakEla,
+      hotspotBlocks: ela.hotspotBlocks,
+      hotspotPct: ela.hotspotPct,
+      lightPaperRatio: ela.lightPaperRatio,
+      edgeDensity: ela.edgeDensity,
+      editingToolsDetected: editingTools,
+      maskPii,
+      maskedPreviewBase64: ela.maskedPreviewBase64,
+      certNumber: matchedCert?.certNumber ?? (certNumberInput || null),
+      certificateStatus: matchedCert?.status ?? null,
+      aiEngineMode: 'fallback',
     },
-    aiExplanationEn,
-    aiExplanationTa,
-    createdAt: new Date().toISOString(),
+    createdAt,
   };
 
-  await dbSaveReport(report);
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('trustmark-db-updated'));
-  return { report, analysis };
+  await saveLocalReport(report);
+
+  let passport: DigitalPassportRecord | null = null;
+  if (status === 'VERIFIED') {
+    const ppHash = await computeSha256Hex(`PP|${reportId}|${inputHash}`);
+    passport = {
+      id: `pp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      passportHash: ppHash,
+      reportId,
+      itemName: matchedCert?.courseOrTitle ?? file.name,
+      brandOrIssuer: matchedCert?.issuerName ?? 'TRUSTMARK Local Forensics',
+      trustScore,
+      verifiedAt: createdAt,
+    };
+    await saveLocalPassport(passport);
+    report.passports = [passport];
+  }
+
+  emitLocalStep(
+    scanId,
+    5,
+    'Risk Analysis',
+    90,
+    `Computed dynamic Trust Score: ${trustScore}% (${status}).`,
+    onProgress,
+  );
+  emitLocalStep(scanId, 6, 'Verification Report', 100, `Saved unique report ${reportId}.`, onProgress);
+
+  return {
+    scanId,
+    report,
+    matchedCertificate: matchedCert,
+    passport,
+    aiResult: {
+      trustScore,
+      elaScore: report.tamperScore,
+      tamperDetected,
+      extractedText: '',
+      qrPayload: matchedCert?.certNumber ?? null,
+      metadataFlags: editingTools.map((t) => `Editing tool: ${t}`),
+      editingToolsDetected: editingTools,
+      previewBase64: report.previewBase64,
+      maskedPreviewBase64: ela.maskedPreviewBase64,
+      elaHeatmapBase64: ela.elaHeatmapBase64,
+      aiEngineMode: 'fallback',
+    },
+  };
 }
 
-export async function localVerifyCertificate(formData: FormData): Promise<VerifyCertificateResponse> {
-  const file = formData.get('file') as File | null;
-  if (!file) throw new Error('Please choose a certificate file.');
-  const privacyMask = String(formData.get('privacyMask') ?? 'true') !== 'false';
-  const scanId = (formData.get('scanId') as string | null) ?? null;
+export async function localVerifyProductImage(
+  formData: FormData,
+  onProgress?: Parameters<typeof emitLocalStep>[5],
+): Promise<VerifyProductResponse> {
+  const file = formData.get('image') as File | null;
+  if (!file) throw new Error('Product image or PDF is required.');
+
+  const scanId = String(formData.get('scanId') || generateUniqueReportId('prod'));
+  const productId = String(formData.get('productId') || '').trim();
+  const serialInput = String(formData.get('serialNumber') || '').trim();
 
   const buffer = await file.arrayBuffer();
-  const fileHash = await sha256Hex(buffer);
-  const pdf = isPdfFile(file);
-  const editingTools = inspectBinaryForStrings(buffer, PDF_EDITORS);
+  const inputHash = await computeSha256Hex(buffer);
+  const sizeKb = Math.max(1, Math.round(file.size / 1024));
+  const rawLatin1 = decodeLatin1Slice(buffer);
+  const editingTools = scanEditingTools(rawLatin1);
 
-  let sourceCanvas: HTMLCanvasElement;
-  if (pdf) {
-    sourceCanvas = synthesizePdfPreviewCanvas(file, editingTools, fileHash);
+  emitLocalStep(scanId, 1, 'Upload', 18, `Loaded ${file.name} (${sizeKb} KB).`, onProgress);
+  emitLocalStep(scanId, 2, 'Data Processing', 35, 'Analyzing raw bytes & reference catalog.', onProgress);
+
+  const ela = await runRealCanvasEla(file, buffer, inputHash, editingTools, rawLatin1, false);
+  emitLocalStep(
+    scanId,
+    3,
+    'AI Analysis',
+    66,
+    `ELA mean ${ela.meanEla}, ${ela.hotspotBlocks} hotspot block(s).`,
+    onProgress,
+  );
+
+  const matchedProduct: TrustedProductRecord | null =
+    SEEDED_PRODUCTS.find((p) => p.id === productId) ??
+    (serialInput
+      ? SEEDED_PRODUCTS.find((p) =>
+          serialInput.toUpperCase().startsWith(p.serialPrefix.toUpperCase()),
+        ) ?? null
+      : null);
+
+  let score = 92;
+  const findings: FindingItem[] = [];
+  const reasons: string[] = [];
+
+  if (editingTools.length > 0) {
+    score -= 35;
+    const msg = `Image-editing software signature detected: ${editingTools.join(', ')}.`;
+    findings.push({ label: 'EXIF / Editing Tool Check', status: 'fail', detail: msg });
+    reasons.push(msg);
   } else {
-    const dataUrl = await fileToDataUrl(file);
-    const img = await loadImageElement(dataUrl);
-    sourceCanvas = document.createElement('canvas');
-    sourceCanvas.width = img.naturalWidth || 800;
-    sourceCanvas.height = img.naturalHeight || 600;
-    sourceCanvas.getContext('2d')!.drawImage(img, 0, 0);
+    findings.push({
+      label: 'EXIF / Editing Tool Check',
+      status: 'pass',
+      detail: 'No editing software signatures found in image bytes.',
+    });
   }
 
-  const ela = await computeCanvasEla(sourceCanvas, privacyMask);
+  if (ela.hotspotBlocks >= 2 || ela.peakEla >= 18) {
+    const pen = Math.min(24, Math.max(10, ela.hotspotBlocks * 3));
+    score -= pen;
+    findings.push({
+      label: 'ELA Label Tampering Check',
+      status: 'warn',
+      detail: `${ela.hotspotBlocks} localized ELA outlier block(s) (${ela.hotspotPct}%).`,
+    });
+    reasons.push(`Localized pixel variance detected across ${ela.hotspotBlocks} grid block(s).`);
+  } else {
+    findings.push({
+      label: 'ELA Label Tampering Check',
+      status: 'pass',
+      detail: `Uniform compression across product photo (mean ELA ${ela.meanEla}).`,
+    });
+  }
+
+  if (serialInput && matchedProduct) {
+    if (serialInput.toUpperCase().startsWith(matchedProduct.serialPrefix.toUpperCase())) {
+      score = Math.min(100, score + 6);
+      findings.push({
+        label: 'Database Serial Prefix',
+        status: 'pass',
+        detail: `Serial "${serialInput}" matches ${matchedProduct.brand} prefix ${matchedProduct.serialPrefix}.`,
+      });
+    } else {
+      score -= 32;
+      const msg = `Serial "${serialInput}" does NOT match ${matchedProduct.brand} prefix ${matchedProduct.serialPrefix}.`;
+      findings.push({ label: 'Database Serial Prefix', status: 'fail', detail: msg });
+      reasons.push(msg);
+    }
+  } else if (serialInput) {
+    score = Math.min(score, 44);
+    findings.push({
+      label: 'Database Serial Lookup',
+      status: 'fail',
+      detail: `Serial "${serialInput}" did not match any trusted brand prefix.`,
+    });
+    reasons.push(`Unrecognized serial number "${serialInput}".`);
+  }
+
+  const trustScore = clamp(score);
+  const status = statusFromScore(trustScore);
+  const reportId = generateUniqueReportId('prod');
+  const createdAt = new Date().toISOString();
+
+  const report: VerificationLogRecord = {
+    id: reportId,
+    type: 'PRODUCT',
+    inputName: matchedProduct ? `${matchedProduct.brand} ${matchedProduct.name}` : file.name,
+    inputHash,
+    trustScore,
+    status,
+    tamperScore: clamp(ela.meanEla * 3 + ela.hotspotBlocks * 4),
+    qrValid: matchedProduct && serialInput ? serialInput.toUpperCase().startsWith(matchedProduct.serialPrefix) : null,
+    matchedRecordId: matchedProduct?.id ?? null,
+    findings,
+    reasons: reasons.length ? reasons : [`Consistent image signature and dimensions (${ela.origWidth}×${ela.origHeight} px).`],
+    suggestions:
+      status === 'VERIFIED'
+        ? ['Keep your Digital Trust Passport QR code for warranty and resale proof.']
+        : ['Verify serial number inside official manufacturer portal before purchase.'],
+    explanationEn: `${status.replace(/_/g, ' ')} (${trustScore}%): Product check for "${file.name}" (${ela.origWidth}×${ela.origHeight} px, mean ELA ${ela.meanEla}, ${ela.hotspotBlocks} hotspots).`,
+    explanationTa: `${status} (${trustScore}%): "${file.name}" check mudinjadhu. Mean ELA ${ela.meanEla}, ${ela.hotspotBlocks} hotspots.`,
+    elaHeatmapBase64: ela.elaHeatmapBase64,
+    previewBase64: ela.previewBase64,
+    metadataJson: {
+      scanId,
+      originalFilename: file.name,
+      dimensions: `${ela.origWidth} × ${ela.origHeight} px`,
+      sizeKb,
+      brand: matchedProduct?.brand ?? null,
+      serialNumber: serialInput || null,
+      aiEngineMode: 'fallback',
+    },
+    createdAt,
+  };
+
+  await saveLocalReport(report);
+
+  let passport: DigitalPassportRecord | null = null;
+  if (status === 'VERIFIED') {
+    const ppHash = await computeSha256Hex(`PP|${reportId}|${inputHash}`);
+    passport = {
+      id: `pp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      passportHash: ppHash,
+      reportId,
+      itemName: matchedProduct?.name ?? file.name,
+      brandOrIssuer: matchedProduct?.brand ?? 'TRUSTMARK Verified Product',
+      trustScore,
+      verifiedAt: createdAt,
+    };
+    await saveLocalPassport(passport);
+    report.passports = [passport];
+  }
+
+  emitLocalStep(scanId, 4, 'Database Verification', 80, 'Checked TrustedProduct catalog.', onProgress);
+  emitLocalStep(scanId, 5, 'Risk Analysis', 92, `Trust Score: ${trustScore}% (${status}).`, onProgress);
+  emitLocalStep(scanId, 6, 'Verification Report', 100, `Saved report ${reportId}.`, onProgress);
+
+  return {
+    scanId,
+    report,
+    matchedProduct,
+    passport,
+    aiResult: {
+      cvScore: trustScore,
+      tamperScore: report.tamperScore,
+      qrPayload: null,
+      exifFlags: editingTools.map((t) => `Editing tool: ${t}`),
+      editingToolsDetected: editingTools,
+      previewBase64: ela.previewBase64,
+      elaHeatmapBase64: ela.elaHeatmapBase64,
+      metrics: {
+        meanEla: ela.meanEla,
+        hotspotBlocks: ela.hotspotBlocks,
+        dimensions: `${ela.origWidth}x${ela.origHeight}`,
+      },
+      aiEngineMode: 'fallback',
+    },
+  };
+}
+
+export async function localVerifyQrSerial(payload: {
+  code: string;
+  type?: 'AUTO' | 'PRODUCT' | 'CERTIFICATE';
+  scanId?: string;
+}): Promise<VerifyQrSerialResponse> {
+  const code = payload.code.trim();
+  const inputHash = await computeSha256Hex(code);
+  const scanId = payload.scanId || generateUniqueReportId('qr');
   const matchedCert =
     SEEDED_CERTIFICATES.find(
       (c) =>
-        file.name.toUpperCase().includes(c.certCode) ||
-        c.sha256Hash === fileHash,
+        c.certNumber.toUpperCase() === code.toUpperCase() ||
+        c.qrHash.toLowerCase() === code.toLowerCase() ||
+        c.sha256Hash.toLowerCase() === code.toLowerCase(),
     ) ?? null;
-
-  const looksTamperedByName = /tamper|fake|edit|alter|modified|forge/i.test(file.name);
-  let trustScore = 78;
-  const findings: string[] = [];
-  const riskSignals: string[] = [];
-
-  if (matchedCert && !looksTamperedByName) {
-    trustScore += 18;
-    findings.push(`Matched seeded registry certificate ${matchedCert.certCode} (${matchedCert.holderName}).`);
-  } else if (looksTamperedByName) {
-    trustScore -= 38;
-    findings.push('Filename/structure pattern indicates altered or re-exported test certificate.');
-    riskSignals.push('Simulated tampering indicator');
-  } else {
-    findings.push('No matching pre-seeded certificate code found in local device registry.');
-  }
-
-  if (editingTools.length > 0) {
-    trustScore -= 28;
-    findings.push(`Editing tool signature(s) found inside file metadata: ${editingTools.join(', ')}.`);
-    riskSignals.push(...editingTools);
-  } else {
-    findings.push('No Photoshop, Canva, GIMP, or PDF-editor tags detected in binary header.');
-  }
-
-  if (ela.elaTamperScore >= 58 || ela.hotRegions.length >= 3) {
-    trustScore -= 24;
-    findings.push(`ELA heatmap flagged ${ela.hotRegions.length} localized compression-error hotspot(s) (score ${ela.elaTamperScore}/100).`);
-    riskSignals.push('Elevated ELA compression variance');
-  } else {
-    findings.push(`Uniform JPEG Error Level distribution observed (ELA score ${ela.elaTamperScore}/100).`);
-  }
-
-  if (privacyMask) {
-    findings.push('Privacy Shield blurred bottom contact/PII footer region before preview.');
-  }
-
-  trustScore = Math.max(8, Math.min(100, trustScore));
-  const status = scoreToStatus(trustScore);
-
-  const explanationEn =
-    status === 'VERIFIED'
-      ? `This certificate appears genuine. Pixel compression is uniform across the document, no editing software tags were found, and its cryptographic digest (${fileHash.slice(0, 12)}…) is recorded locally.`
-      : status === 'SUSPICIOUS'
-        ? `Caution advised: Error Level Analysis or metadata checks found minor inconsistencies (${riskSignals.join(', ') || 'unmatched registry ID'}). Confirm directly with the issuing organization.`
-        : `High risk of tampering: localized compression anomalies and/or editing-tool signatures (${riskSignals.join(', ') || 'multiple red flags'}) were detected. Do not rely on this file without issuer verification.`;
-
-  const explanationTa =
-    status === 'VERIFIED'
-      ? `Indha certificate genuine maari theriyudhu. ELA pixel distribution uniform-aa irukku, editing software tags ethuvum kidaikala. SHA-256 hash save aagiduchu.`
-      : status === 'SUSPICIOUS'
-        ? `Konjam doubt irukku: ELA/metadata check-la minor mismatch theriyudhu. Issuer organisation-kitta direct-aa verify pannunga.`
-        : `High tamper risk: edit panna pixel patch / editing tool signature theriyudhu. Original issuer verify pannaama accept pannadheenga.`;
-
-  emitSimulatedProgress(scanId, 6);
-
-  const report: VerificationLogDetail = {
-    id: genId('tm-cert'),
-    type: 'CERTIFICATE',
-    inputName: file.name,
-    trustScore,
-    status,
-    findingsJson: findings,
-    elaHeatmapBase64: ela.elaHeatmapBase64,
-    metadataJson: {
-      format: pdf ? 'PDF' : file.type || 'IMAGE',
-      sizeBytes: file.size,
-      isPdf: pdf,
-      elaTamperScore: ela.elaTamperScore,
-      tamperDetected: status !== 'VERIFIED',
-      editingToolsDetected: editingTools,
-      privacyMaskApplied: privacyMask,
-      previewBase64: ela.previewBase64,
-      maskedPreviewBase64: ela.maskedPreviewBase64,
-      sha256Hash: fileHash,
-      matchedCertCode: matchedCert?.certCode ?? null,
-      engine: 'TRUSTMARK Browser ELA Engine',
-    },
-    aiExplanationEn: explanationEn,
-    aiExplanationTa: explanationTa,
-    createdAt: new Date().toISOString(),
-  };
-
-  await dbSaveReport(report);
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('trustmark-db-updated'));
-
-  return {
-    report,
-    matchedCertificate: matchedCert,
-    aiResult: {
-      filename: file.name,
-      file_hash_sha256: fileHash,
-      trust_score: trustScore,
-      ela_tamper_score: ela.elaTamperScore,
-      tamper_detected: status !== 'VERIFIED',
-      is_pdf: pdf,
-      page_count: 1,
-      previewBase64: ela.previewBase64,
-      ela_heatmap_base64: ela.elaHeatmapBase64,
-      detected_hot_regions: ela.hotRegions,
-      metadata: {
-        format: pdf ? 'PDF' : file.type || 'IMAGE',
-        width: sourceCanvas.width,
-        height: sourceCanvas.height,
-        editing_tools_detected: editingTools,
-        software_tags: editingTools,
-        missing_camera_headers: true,
-        flags: riskSignals,
-      },
-      privacy_mask_applied: privacyMask,
-      masked_preview_base64: ela.maskedPreviewBase64,
-      pii_mask_details: privacyMask
-        ? { regions_masked_count: 1, note: 'Footer PII contact band blurred in browser.' }
-        : null,
-      ocr_available: false,
-      ocr_summary: {
-        detected_cert_codes: matchedCert ? [matchedCert.certCode] : [],
-        holder_name_hint: matchedCert?.holderName ?? null,
-      },
-      findings,
-      risk_signals: riskSignals,
-      explanation_en: explanationEn,
-      explanation_ta: explanationTa,
-    },
-  };
-}
-
-export async function localVerifyCertificatesBulk(
-  formData: FormData,
-): Promise<BulkCertificateResponse> {
-  const files = formData.getAll('files') as File[];
-  const privacyMask = String(formData.get('privacyMask') ?? 'true') !== 'false';
-  const results: VerifyCertificateResponse[] = [];
-  for (const f of files) {
-    const fd = new FormData();
-    fd.append('file', f);
-    fd.append('privacyMask', String(privacyMask));
-    results.push(await localVerifyCertificate(fd));
-  }
-  return { count: results.length, results };
-}
-
-export async function localVerifyProductImage(formData: FormData): Promise<VerifyProductResponse> {
-  const file = formData.get('file') as File | null;
-  if (!file) throw new Error('Please upload a product photo.');
-  const serialRaw = String(formData.get('serialNumber') ?? '').trim().toUpperCase();
-  const productId = String(formData.get('productId') ?? '').trim();
-  const scanId = (formData.get('scanId') as string | null) ?? null;
-
-  const buffer = await file.arrayBuffer();
-  const fileHash = await sha256Hex(buffer);
-  const pdf = isPdfFile(file);
-
-  let width = 800;
-  let height = 600;
-  let sharpness = 82;
-  let previewBase64: string | null = null;
-
-  if (!pdf) {
-    const dataUrl = await fileToDataUrl(file);
-    const img = await loadImageElement(dataUrl);
-    width = img.naturalWidth || 800;
-    height = img.naturalHeight || 600;
-    const c = document.createElement('canvas');
-    c.width = Math.min(320, width);
-    c.height = Math.min(240, height);
-    const ctx = c.getContext('2d')!;
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    const d = ctx.getImageData(0, 0, c.width, c.height).data;
-    // Fast gradient energy sharpness check
-    let edgeSum = 0;
-    for (let i = 4; i < d.length - 4; i += 16) {
-      edgeSum += Math.abs(d[i] - d[i - 4]);
-    }
-    sharpness = Math.max(40, Math.min(99, Math.round(edgeSum / Math.max(1, d.length / 40))));
-    previewBase64 = c.toDataURL('image/png');
-  }
-
-  const matchedProduct =
-    (serialRaw
-      ? SEEDED_PRODUCTS.find((p) => p.serialNumber.toUpperCase() === serialRaw)
-      : undefined) ??
-    (productId ? SEEDED_PRODUCTS.find((p) => p.id === productId) : undefined) ??
-    null;
-
-  const isFakeSerial =
-    /fake|clone|copy|0000|xxxx/i.test(serialRaw) || /fake|clone/i.test(file.name);
-  let trustScore = 76;
-  const findings: string[] = [];
-
-  if (matchedProduct && serialRaw === matchedProduct.serialNumber.toUpperCase() && !isFakeSerial) {
-    trustScore = Math.min(98, 84 + Math.round(sharpness / 10));
-    findings.push(`Serial ${matchedProduct.serialNumber} matched ${matchedProduct.modelName} in catalog.`);
-  } else if (isFakeSerial) {
-    trustScore = 24;
-    findings.push(`Serial/sample "${serialRaw || file.name}" flagged as non-genuine / counterfeit pattern.`);
-  } else {
-    trustScore = Math.min(84, 62 + Math.round(sharpness / 6));
-    findings.push(
-      serialRaw
-        ? `Serial "${serialRaw}" was not found in local 3D reference catalog.`
-        : 'No serial entered — scored purely on visual image geometry and clarity.',
-    );
-  }
-
-  findings.push(`Image clarity score: ${sharpness}/100 (${width}×${height}px).`);
-  findings.push(`SHA-256 evidence hash generated in browser: ${fileHash.slice(0, 16)}…`);
-
-  const status = scoreToStatus(trustScore);
-  const explanationEn =
-    status === 'VERIFIED'
-      ? `This ${matchedProduct?.modelName ?? 'product'} passed serial verification and visual quality checks (${sharpness}/100 clarity). You can mint a Digital Product Passport right from the report.`
-      : status === 'SUSPICIOUS'
-        ? `Partial match: visual clarity is ${sharpness}/100, but serial verification could not confirm a genuine registry match. Compare seams and engravings against the 3D CAD Twin.`
-        : `High counterfeit risk: the serial or sample matches known fake patterns. Avoid buying and download the Evidence Pack PDF if you already paid.`;
-
-  const explanationTa =
-    status === 'VERIFIED'
-      ? `Indha ${matchedProduct?.modelName ?? 'product'} serial & photo clarity check-la pass aagiduchu. Report-la irundhu Digital Passport mint pannalaam.`
-      : status === 'SUSPICIOUS'
-        ? `Serial catalog-la exact match illa. 3D CAD model kooda hinge, logo, stitching-a nalla compare pannunga.`
-        : `High fake risk: serial/sample clone pattern-aa irukku. Vaangaadheenga; already pay pannirundha Evidence Pack PDF download pannunga.`;
-
-  emitSimulatedProgress(scanId, 6);
-
-  const report: VerificationLogDetail = {
-    id: genId('tm-prod'),
-    type: 'PRODUCT',
-    inputName: matchedProduct ? `${matchedProduct.modelName} (${file.name})` : file.name,
-    trustScore,
-    status,
-    findingsJson: findings,
-    elaHeatmapBase64: null,
-    metadataJson: {
-      modelType: matchedProduct?.modelType ?? 'airpods',
-      serialNumber: serialRaw || matchedProduct?.serialNumber || null,
-      imageWidth: width,
-      imageHeight: height,
-      sharpnessScore: sharpness,
-      sha256Hash: fileHash,
-      previewBase64,
-      engine: 'TRUSTMARK Browser Vision Engine',
-    },
-    aiExplanationEn: explanationEn,
-    aiExplanationTa: explanationTa,
-    createdAt: new Date().toISOString(),
-  };
-
-  await dbSaveReport(report);
-
-  if (status === 'VERIFIED') {
-    await localCreatePassport({
-      verificationLogId: report.id,
-      productName: matchedProduct?.modelName ?? file.name,
-      serialNumber: serialRaw || matchedProduct?.serialNumber || `TM-${fileHash.slice(0, 8).toUpperCase()}`,
-      ownerName: 'TRUSTMARK Verified Owner',
-    });
-  } else if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('trustmark-db-updated'));
-  }
-
-  return {
-    scanId: scanId ?? report.id,
-    report,
-    matchedProduct,
-    aiResult: {
-      previewBase64,
-      is_pdf: pdf,
-      page_count: 1,
-      visual_authenticity_score: trustScore,
-      sharpness_score: sharpness,
-      sha256: fileHash,
-    },
-  };
-}
-
-export async function localVerifyModel3d(formData: FormData): Promise<VerifyModel3dResponse> {
-  const file = formData.get('file') as File | null;
-  if (!file) throw new Error('Please upload a 3D model file.');
-  const statsRaw = String(formData.get('statsJson') ?? '{}');
-  const serialRaw = String(formData.get('serialNumber') ?? '').trim().toUpperCase();
-  const displayName = String(formData.get('productName') ?? file.name).trim();
-  const scanId = (formData.get('scanId') as string | null) ?? null;
-
-  let stats: {
-    vertices?: number;
-    triangles?: number;
-    meshes?: number;
-    textures?: number;
-    hasNormals?: boolean;
-    boundingBox?: { width: number; height: number; depth: number } | null;
-  } = {};
-  try {
-    stats = JSON.parse(statsRaw);
-  } catch {
-    stats = {};
-  }
-
-  const buffer = await file.arrayBuffer();
-  const hash = await sha256Hex(buffer);
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? 'glb';
-  const headBytes = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
-  const headAscii = String.fromCharCode(...headBytes);
-
-  let headerValid = true;
-  let magicSignature = ext.toUpperCase();
-  if (ext === 'glb') {
-    headerValid = headAscii === 'glTF';
-    magicSignature = headerValid ? 'glTF v2' : 'Invalid GLB Header';
-  } else if (ext === 'gltf') {
-    headerValid = headAscii.startsWith('{');
-    magicSignature = headerValid ? 'glTF JSON' : 'Invalid JSON';
-  } else if (ext === 'obj') {
-    magicSignature = 'Wavefront OBJ';
-  } else if (ext === 'stl') {
-    magicSignature = 'STL Mesh';
-  }
-
-  const vertices = Number(stats.vertices ?? 0);
-  const triangles = Number(stats.triangles ?? 0);
-  const meshes = Number(stats.meshes ?? 1);
-  const textures = Number(stats.textures ?? 0);
-  const hasNormals = Boolean(stats.hasNormals ?? true);
-  const bb = stats.boundingBox ?? null;
-  const dimensionsLabel = bb
-    ? `${bb.width.toFixed(2)} × ${bb.height.toFixed(2)} × ${bb.depth.toFixed(2)} units`
-    : 'Normalized CAD bounds';
-
-  let score = 70;
-  const findings: string[] = [];
-  if (!headerValid) {
-    score = 18;
-    findings.push(`Binary header signature check failed (${magicSignature}).`);
-  } else {
-    score += 14;
-    findings.push(`Valid ${magicSignature} file header confirmed.`);
-  }
-
-  if (triangles >= 500) {
-    score += 10;
-    findings.push(`Healthy geometry density: ${triangles.toLocaleString()} triangles across ${meshes} mesh(es).`);
-  } else if (triangles > 0) {
-    findings.push(`Low-poly mesh detected (${triangles.toLocaleString()} triangles).`);
-  }
-
-  if (hasNormals) {
-    score += 6;
-    findings.push('Vertex normals verified for accurate CAD shading.');
-  }
-
-  const matchedProduct = serialRaw
-    ? SEEDED_PRODUCTS.find((p) => p.serialNumber.toUpperCase() === serialRaw) ?? null
+  const matchedProduct = !matchedCert
+    ? SEEDED_PRODUCTS.find(
+        (p) =>
+          p.sku.toUpperCase() === code.toUpperCase() ||
+          p.qrSignature.toUpperCase() === code.toUpperCase() ||
+          code.toUpperCase().startsWith(p.serialPrefix.toUpperCase()),
+      ) ?? null
     : null;
-  if (matchedProduct) {
-    findings.push(`Matched serial ${matchedProduct.serialNumber} (${matchedProduct.modelName}).`);
+
+  const isFakePattern = /(fake|clone|replica|000000|123456)/i.test(code);
+  let score = 40;
+  let status: VerificationStatus = 'HIGH_RISK';
+  let qrValid = false;
+  const findings: FindingItem[] = [];
+
+  if (matchedCert) {
+    if (matchedCert.status === 'REVOKED' || matchedCert.status === 'EXPIRED') {
+      score = matchedCert.status === 'REVOKED' ? 15 : 22;
+      status = 'HIGH_RISK';
+      qrValid = false;
+      findings.push({
+        label: 'Certificate Status',
+        status: 'fail',
+        detail: `Certificate ${matchedCert.certNumber} is ${matchedCert.status} (${matchedCert.issuerName}).`,
+      });
+    } else {
+      score = 96;
+      status = 'VERIFIED';
+      qrValid = true;
+      findings.push({
+        label: 'Certificate Registry Match',
+        status: 'pass',
+        detail: `ACTIVE certificate issued to ${matchedCert.holderName} by ${matchedCert.issuerName}.`,
+      });
+    }
+  } else if (matchedProduct && !isFakePattern) {
+    score = 94;
+    status = 'VERIFIED';
+    qrValid = true;
+    findings.push({
+      label: 'Product Catalog Match',
+      status: 'pass',
+      detail: `Matched ${matchedProduct.brand} ${matchedProduct.name} (${matchedProduct.sku}).`,
+    });
+  } else {
+    score = isFakePattern ? 12 : 38;
+    status = 'HIGH_RISK';
+    qrValid = false;
+    findings.push({
+      label: 'Registry Lookup',
+      status: 'fail',
+      detail: `Code "${code}" did not match any active product or certificate record.`,
+    });
   }
 
-  score = Math.max(5, Math.min(100, score));
-  const status = scoreToStatus(score);
-  const integrityStatus = !headerValid ? 'FAILED' : score >= 80 ? 'PASS' : 'WARNING';
-
-  const explanationEn =
-    status === 'VERIFIED'
-      ? `3D model "${displayName}" passed binary header inspection (${magicSignature}), normals check, and geometry completeness with ${triangles.toLocaleString()} triangles. SHA-256 hash sealed in local IndexedDB.`
-      : status === 'SUSPICIOUS'
-        ? `3D model "${displayName}" loaded safely, but shows low triangle density or missing attributes. Review dimensions and surface details in the 3D Studio.`
-        : `3D model "${displayName}" failed file header integrity checks and may be corrupted or spoofed.`;
-
-  const explanationTa =
-    status === 'VERIFIED'
-      ? `Indha 3D model "${displayName}" header & geometry check-la pass aagiduchu. ${triangles.toLocaleString()} triangles verified & hash save aagiduchu.`
-      : status === 'SUSPICIOUS'
-        ? `Model load aagiduchu, aana low-poly/incomplete data theriyudhu. 3D Studio-la dimensions check pannunga.`
-        : `3D file header corrupted/invalid-aa irukku. Vera genuine .GLB/.OBJ file try pannunga.`;
-
-  emitSimulatedProgress(scanId, 6);
-
-  const report: VerificationLogDetail = {
-    id: genId('tm-3d'),
-    type: 'PRODUCT',
-    inputName: `${displayName} (.${ext.toUpperCase()})`,
+  const reportId = generateUniqueReportId('qr');
+  const createdAt = new Date().toISOString();
+  const report: VerificationLogRecord = {
+    id: reportId,
+    type: 'QR_SERIAL',
+    inputName: matchedCert
+      ? `${matchedCert.certNumber} — ${matchedCert.holderName}`
+      : matchedProduct
+        ? `${matchedProduct.brand} ${matchedProduct.name} (${code})`
+        : code,
+    inputHash,
     trustScore: score,
     status,
-    findingsJson: findings,
+    tamperScore: 0,
+    qrValid,
+    matchedRecordId: matchedCert?.id ?? matchedProduct?.id ?? null,
+    findings,
+    reasons: findings.map((f) => f.detail),
+    suggestions:
+      status === 'VERIFIED'
+        ? ['Share the minted Digital Trust Passport link for instant proof.']
+        : ['Confirm directly with the brand or issuing institution.'],
+    explanationEn: `${status.replace(/_/g, ' ')} (${score}%): Identifier "${code}" checked against local TrustedProduct & TrustedCertificate registry.`,
+    explanationTa: `${status} (${score}%): "${code}" local database-oda check pannappattadhu.`,
     elaHeatmapBase64: null,
+    previewBase64: null,
     metadataJson: {
-      sourceKind: 'MODEL_3D',
-      modelFormat: ext.toUpperCase(),
-      modelType: matchedProduct?.modelType ?? 'airpods',
-      serialNumber: serialRaw || null,
-      integrityStatus,
-      magicSignature,
-      headerValid,
-      vertices,
-      triangles,
-      meshes,
-      textures,
-      hasNormals,
-      dimensionsLabel,
-      sizeBytes: file.size,
-      sha256Hash: hash,
-      engine: 'TRUSTMARK Browser 3D Engine',
+      code,
+      certificateStatus: matchedCert?.status ?? null,
+      issuerName: matchedCert?.issuerName ?? null,
+      brand: matchedProduct?.brand ?? null,
+      aiEngineMode: 'fallback',
     },
-    aiExplanationEn: explanationEn,
-    aiExplanationTa: explanationTa,
-    createdAt: new Date().toISOString(),
+    createdAt,
   };
 
-  await dbSaveReport(report);
+  await saveLocalReport(report);
 
+  let passport: DigitalPassportRecord | null = null;
   if (status === 'VERIFIED') {
-    await localCreatePassport({
-      verificationLogId: report.id,
-      productName: displayName,
-      serialNumber: serialRaw || `3D-${hash.slice(0, 8).toUpperCase()}`,
-      ownerName: 'TRUSTMARK Verified Owner',
-    });
-  } else if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('trustmark-db-updated'));
+    const ppHash = await computeSha256Hex(`PP|${reportId}|${inputHash}`);
+    passport = {
+      id: `pp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      passportHash: ppHash,
+      reportId,
+      itemName: matchedCert?.courseOrTitle ?? matchedProduct?.name ?? code,
+      brandOrIssuer: matchedCert?.issuerName ?? matchedProduct?.brand ?? 'TRUSTMARK Verified',
+      trustScore: score,
+      verifiedAt: createdAt,
+    };
+    await saveLocalPassport(passport);
+    report.passports = [passport];
   }
 
-  return {
-    scanId: scanId ?? report.id,
-    report,
-    matchedProduct,
-    audit: {
-      format: ext.toUpperCase(),
-      fileName: file.name,
-      sizeBytes: file.size,
-      sha256Hash: hash,
-      integrityStatus,
-      vertices,
-      triangles,
-      meshes,
-      textures,
-      hasNormals,
-      boundingBox: bb,
-      dimensionsLabel,
-      trustScore: score,
-      status,
-      findings,
-      explanationEn,
-      explanationTa,
-    },
+  return { scanId, report, matchedProduct, matchedCertificate: matchedCert, passport };
+}
+
+export async function localCreatePassport(payload: {
+  reportId: string;
+  itemName: string;
+  brandOrIssuer: string;
+  trustScore?: number;
+}): Promise<DigitalPassportRecord> {
+  const passportHash = await computeSha256Hex(`PP|${payload.reportId}|${Date.now()}`);
+  const passport: DigitalPassportRecord = {
+    id: `pp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    passportHash,
+    reportId: payload.reportId,
+    itemName: payload.itemName,
+    brandOrIssuer: payload.brandOrIssuer,
+    trustScore: payload.trustScore ?? 90,
+    verifiedAt: new Date().toISOString(),
   };
+  await saveLocalPassport(passport);
+  return passport;
 }

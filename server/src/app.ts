@@ -4,7 +4,6 @@ import multer from 'multer';
 import { Prisma } from '@prisma/client';
 import { env, isAllowedOrigin } from './config/env';
 import { apiRouter } from './routes';
-import { AiEngineUnavailableError } from './services/aiEngine';
 
 export function createApp() {
   const app = express();
@@ -32,17 +31,6 @@ export function createApp() {
   });
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    if (err instanceof AiEngineUnavailableError) {
-      res.status(err.statusCode).json({
-        error: 'Python AI Engine is temporarily offline or unreachable.',
-        code: err.code,
-        targetUrl: err.targetUrl,
-        detail: err.message,
-        hint: err.hint,
-      });
-      return;
-    }
-
     if (err instanceof multer.MulterError) {
       res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
         error:

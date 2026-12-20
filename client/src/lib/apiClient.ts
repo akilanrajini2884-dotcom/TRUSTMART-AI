@@ -13,29 +13,37 @@ export function isProductionHost(): boolean {
 }
 
 /**
- * Only attempt a remote cloud backend if an explicit, non-localhost HTTPS URL
- * is configured on production (or a valid localhost backend during local dev).
- * On Vercel without a live cloud VITE_API_URL, returns false so ZERO network
- * calls, timeouts, or console errors ever fire.
+ * Only hit a remote backend if:
+ * - On production hosts (Vercel): an explicit non-localhost HTTPS VITE_API_URL is set.
+ * - On localhost dev: VITE_API_URL is set (or defaults to http://localhost:4000).
  */
 export function hasRemoteBackend(): boolean {
-  if (!RAW_ENV_URL) return false;
   if (isProductionHost()) {
-    if (isLocalhostUrl(RAW_ENV_URL)) return false;
+    if (!RAW_ENV_URL || isLocalhostUrl(RAW_ENV_URL)) return false;
     return /^https:\/\//i.test(RAW_ENV_URL);
   }
   return true;
 }
 
+const RESOLVED_ORIGIN = (RAW_ENV_URL || 'http://localhost:4000')
+  .replace(/\/$/, '')
+  .replace(/\/api(\/v\d+)?$/i, '');
+
+export const API_ORIGIN = RESOLVED_ORIGIN;
+
 export const API_BASE_URL = RAW_ENV_URL
   ? /\/api(\/v\d+)?$/i.test(RAW_ENV_URL)
     ? RAW_ENV_URL
-    : `${RAW_ENV_URL}/api`
-  : '';
+    : `${RESOLVED_ORIGIN}/api`
+  : `${RESOLVED_ORIGIN}/api`;
+
+export const WS_BASE_URL = (import.meta.env.VITE_WS_URL || RESOLVED_ORIGIN)
+  .trim()
+  .replace(/\/$/, '');
 
 export const remoteApi = axios.create({
-  baseURL: API_BASE_URL || undefined,
-  timeout: 3000,
+  baseURL: API_BASE_URL,
+  timeout: 12_000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -51,7 +59,6 @@ export async function withRemoteFallback<T>(
   try {
     return await remoteCall();
   } catch {
-    // Silent instant fallback to built-in Browser Engine — never show Network Error screens.
     return localFallback();
   }
 }

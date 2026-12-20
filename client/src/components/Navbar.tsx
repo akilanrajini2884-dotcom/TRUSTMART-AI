@@ -4,6 +4,7 @@ import {
   Box,
   FileCheck2,
   FileSearch,
+  Home,
   Moon,
   QrCode,
   Settings,
@@ -21,13 +22,13 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    label: 'Scanner',
+    label: 'Home',
     to: '/',
-    icon: QrCode,
+    icon: Home,
     match: (pathname) => pathname === '/',
   },
   {
-    label: '3D Product',
+    label: 'Product',
     to: '/verify/product',
     icon: Box,
     match: (pathname) => pathname.startsWith('/verify/product'),
@@ -39,7 +40,13 @@ const NAV_ITEMS: NavItem[] = [
     match: (pathname) => pathname.startsWith('/verify/certificate'),
   },
   {
-    label: 'Report',
+    label: 'QR / Serial',
+    to: '/verify/qr',
+    icon: QrCode,
+    match: (pathname) => pathname.startsWith('/verify/qr'),
+  },
+  {
+    label: 'Reports',
     to: '/reports',
     icon: FileCheck2,
     match: (pathname) => pathname === '/reports' || pathname.startsWith('/report/'),
@@ -55,7 +62,6 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 select-none border-b border-slate-200/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#070B14]/85">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Settings Icon (Always) + Logo on Desktop */}
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
@@ -87,11 +93,7 @@ export function Navbar() {
           </Link>
         </div>
 
-        {/* Center: Mobile Centered Logo (Clean Minimal Mobile Header) */}
-        <Link
-          to="/"
-          className="flex items-center gap-2 focus:outline-none md:hidden"
-        >
+        <Link to="/" className="flex items-center gap-2 focus:outline-none md:hidden">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white shadow-glow-cobalt">
             <ShieldCheck className="h-4 w-4" />
           </div>
@@ -101,10 +103,9 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Center (Desktop): Cool-Slate Pill Bar with Deep Obsidian Active Pill */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-slate-100/90 p-1 dark:border-[#1E293B] dark:bg-[#0F172A] md:flex"
+          className="hidden items-center gap-0.5 rounded-full border border-slate-200/80 bg-slate-100/90 p-1 dark:border-[#1E293B] dark:bg-[#0F172A] md:flex"
         >
           {NAV_ITEMS.map(({ label, to, icon: Icon, match }) => {
             const isActive = match(pathname);
@@ -114,7 +115,7 @@ export function Navbar() {
                 to={to}
                 aria-current={isActive ? 'page' : undefined}
                 className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-all duration-200 lg:px-4',
+                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-all duration-200 lg:px-3.5 lg:text-sm',
                   isActive
                     ? 'bg-[#0F172A] font-semibold text-white shadow-sm dark:bg-gradient-to-r dark:from-[#2563EB] dark:to-[#06B6D4] dark:text-white'
                     : 'font-medium text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
@@ -133,7 +134,6 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right: Theme Toggle (Always) + Passport CTA (Desktop) */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"

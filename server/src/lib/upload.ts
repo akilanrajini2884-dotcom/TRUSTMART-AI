@@ -19,18 +19,6 @@ const ALLOWED_IMAGE_AND_DOC_MIME_TYPES = new Set([
 
 const ALLOWED_IMAGE_AND_DOC_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
 
-const MODEL_3D_MIME_TYPES = new Set([
-  'model/gltf-binary',
-  'model/gltf+json',
-  'model/obj',
-  'model/stl',
-  'application/sla',
-  'application/vnd.ms-pki.stl',
-  'text/plain',
-  'application/json',
-  'application/octet-stream',
-]);
-
 const MODEL_3D_EXTENSIONS = new Set(['.glb', '.gltf', '.obj', '.stl']);
 
 export function isModel3dFilename(filename?: string): boolean {
@@ -54,31 +42,33 @@ export const upload = multer({
   limits: {
     fileSize: Math.max(env.maxUploadMb, 25) * 1024 * 1024,
   },
-  fileFilter: (_req, file, cb) => {
+  fileFilter: (req, file, cb) => {
     const mime = (file.mimetype || '').toLowerCase();
     const ext = path.extname(file.originalname || '').toLowerCase();
+    const isModel3dRoute = req.originalUrl?.includes('/model3d') || req.path?.includes('/model3d');
 
-    const allowedImageOrDoc =
-      ALLOWED_IMAGE_AND_DOC_MIME_TYPES.has(mime) ||
-      ALLOWED_IMAGE_AND_DOC_EXTENSIONS.has(ext);
-    const allowed3d =
-      MODEL_3D_EXTENSIONS.has(ext) ||
-      (MODEL_3D_MIME_TYPES.has(mime) && MODEL_3D_EXTENSIONS.has(ext));
-
-    if (allowedImageOrDoc || allowed3d) {
+    // Enforce strict MIME type + lowercase extension check for image/PDF uploads
+    if (ALLOWED_IMAGE_AND_DOC_EXTENSIONS.has(ext) && ALLOWED_IMAGE_AND_DOC_MIME_TYPES.has(mime)) {
       cb(null, true);
-    } else {
-      cb(
-        new Error(
-          `Unsupported file type: "${file.originalname || mime}". Allowed formats: JPG, JPEG, PNG, WebP, PDF (and .GLB, .GLTF, .OBJ, .STL for 3D models).`,
-        ),
-      );
+      return;
     }
+
+    if (isModel3dRoute && MODEL_3D_EXTENSIONS.has(ext)) {
+      cb(null, true);
+      return;
+    }
+
+    cb(
+      new Error(
+        `Unsupported file type: "${file.originalname || mime}" (${mime || 'unknown MIME'}). Allowed formats: .jpg, .jpeg, .png, .webp, .pdf (matching MIME type required).`,
+      ),
+    );
   },
 });
 
 export {
   ALLOWED_IMAGE_AND_DOC_EXTENSIONS,
+  ALLOWED_IMAGE_AND_DOC_MIME_TYPES,
   MODEL_3D_EXTENSIONS,
   resolvedUploadDir,
 };

@@ -3,19 +3,19 @@ import {
   Box,
   FileCheck2,
   FileSearch,
+  Home,
   QrCode,
-  Stamp,
 } from 'lucide-react';
 
 const MOBILE_NAV_ITEMS = [
   {
-    label: 'Scanner',
+    label: 'Home',
     to: '/',
-    icon: QrCode,
+    icon: Home,
     match: (p: string) => p === '/',
   },
   {
-    label: '3D',
+    label: 'Product',
     to: '/verify/product',
     icon: Box,
     match: (p: string) => p.startsWith('/verify/product'),
@@ -27,16 +27,16 @@ const MOBILE_NAV_ITEMS = [
     match: (p: string) => p.startsWith('/verify/certificate'),
   },
   {
+    label: 'QR/Serial',
+    to: '/verify/qr',
+    icon: QrCode,
+    match: (p: string) => p.startsWith('/verify/qr'),
+  },
+  {
     label: 'Reports',
     to: '/reports',
     icon: FileCheck2,
     match: (p: string) => p === '/reports' || p.startsWith('/report/'),
-  },
-  {
-    label: 'Passport',
-    to: '/passport/latest',
-    icon: Stamp,
-    match: (p: string) => p.startsWith('/passport'),
   },
 ] as const;
 

@@ -8,19 +8,21 @@ export async function generatePassportQrDataUrl(passportHash: string): Promise<s
     margin: 2,
     width: 320,
     color: {
-      dark: '#10B981',
-      light: '#050B0E',
+      dark: '#0F172A',
+      light: '#FFFFFF',
     },
   });
 }
 
 export async function generateCertificateQrDataUrl(payload: {
-  certCode: string;
+  certNumber: string;
   sha256Hash: string;
+  qrHash?: string;
 }): Promise<string> {
   const qrPayload = JSON.stringify({
-    certCode: payload.certCode,
+    certNumber: payload.certNumber,
     sha256Hash: payload.sha256Hash,
+    qrHash: payload.qrHash,
     issuer: 'TRUSTMARK_AI',
   });
   return QRCode.toDataURL(qrPayload, {
@@ -28,7 +30,7 @@ export async function generateCertificateQrDataUrl(payload: {
     margin: 2,
     width: 280,
     color: {
-      dark: '#050B0E',
+      dark: '#0F172A',
       light: '#FFFFFF',
     },
   });

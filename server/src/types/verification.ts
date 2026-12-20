@@ -1,10 +1,18 @@
-export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'LINK';
+export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL';
 
 export type VerificationStatus =
   | 'VERIFIED'
   | 'SUSPICIOUS'
   | 'HIGH_RISK'
   | 'UNABLE_TO_VERIFY';
+
+export type FindingStatus = 'pass' | 'warn' | 'fail';
+
+export interface FindingItem {
+  label: string;
+  status: FindingStatus;
+  detail: string;
+}
 
 export interface ProductHotspot {
   id: string;
@@ -13,9 +21,24 @@ export interface ProductHotspot {
   checkTip: string;
 }
 
+export interface ProductSpecs {
+  modelType?: string;
+  sampleSerial?: string;
+  referenceNotes?: string;
+  hotspots?: ProductHotspot[];
+  [key: string]: unknown;
+}
+
+/**
+ * Strict 4-outcome classification:
+ * - VERIFIED: 80–100%
+ * - SUSPICIOUS: 50–79%
+ * - HIGH_RISK: 0–49%
+ * - UNABLE_TO_VERIFY: applied explicitly when input lacks sufficient verifiable data
+ */
 export function deriveStatusFromScore(score: number): VerificationStatus {
-  if (score >= 75) return 'VERIFIED';
-  if (score >= 45) return 'SUSPICIOUS';
+  if (score >= 80) return 'VERIFIED';
+  if (score >= 50) return 'SUSPICIOUS';
   return 'HIGH_RISK';
 }
 

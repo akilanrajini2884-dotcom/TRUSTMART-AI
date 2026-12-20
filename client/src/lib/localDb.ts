@@ -1,483 +1,501 @@
 import type {
+  DashboardStats,
   DigitalPassportRecord,
-  ProductRecord,
-  VerificationLogDetail,
+  TrustedCertificateRecord,
+  TrustedProductRecord,
+  VerificationLogRecord,
 } from '../services/api';
-import { DEFAULT_HOTSPOTS } from '../components/Viewer3D';
 
-const DB_NAME = 'trustmark_ai_db';
+const DB_NAME = 'trustmark_ai_v2';
 const DB_VERSION = 1;
 const STORE_REPORTS = 'reports';
 const STORE_PASSPORTS = 'passports';
-const FALLBACK_REPORTS_KEY = 'trustmark_ai_fallback_reports';
-const FALLBACK_PASSPORTS_KEY = 'trustmark_ai_fallback_passports';
+const FALLBACK_REPORTS_KEY = 'trustmark_v2_reports';
+const FALLBACK_PASSPORTS_KEY = 'trustmark_v2_passports';
 
-export const SEEDED_PRODUCTS: ProductRecord[] = [
+export const SEEDED_PRODUCTS: TrustedProductRecord[] = [
   {
-    id: 'prod-airpods-pro-2',
+    id: 'prod-ap-pro2',
+    sku: 'SKU-AP-PRO2-2026',
+    name: 'Apple AirPods Pro 2',
     brand: 'Apple',
-    modelName: 'Apple AirPods Pro (2nd Gen)',
     category: 'Audio & Wearables',
-    serialNumber: 'AP-IND-2026-9901',
-    mrpInr: 24900,
-    modelType: 'airpods',
-    model3dUrl: null,
-    hotspotsJson: DEFAULT_HOTSPOTS.airpods,
-    referenceNotes:
-      '2nd Gen MagSafe (USB-C) India retail unit. Verify matching serial numbers on outer box, inside case lid, and iOS Bluetooth info.',
+    serialPrefix: 'AP-IND-',
+    qrSignature: 'TM-QR-AP2-9901',
+    referenceImageUrl: null,
+    referenceHash: '9f8e7d6c5b4a3928172635445566778899aabbccddeeff001122334455667788',
+    mrp: 24900,
+    specs: {
+      modelType: 'airpods',
+      sampleSerial: 'AP-IND-2026-9901',
+      modelNumber: 'MTJV3HN/A',
+      connector: 'USB-C MagSafe Case',
+    },
     createdAt: '2026-01-10T09:00:00.000Z',
   },
   {
-    id: 'prod-nike-af1-low',
+    id: 'prod-nk-af1',
+    sku: 'SKU-NK-AF1-2026',
+    name: 'Nike Air Force 1',
     brand: 'Nike',
-    modelName: 'Nike Air Force 1 Low',
     category: 'Footwear',
-    serialNumber: 'NK-AF1-2026-4421',
-    mrpInr: 7495,
-    modelType: 'sneaker',
-    model3dUrl: null,
-    hotspotsJson: DEFAULT_HOTSPOTS.sneaker,
-    referenceNotes:
-      'Classic Triple White CW2288-111 specification. Inspect sole AIR embossing sharpness and clean midsole paint transition.',
+    serialPrefix: 'NK-AF1-',
+    qrSignature: 'TM-QR-AF1-4421',
+    referenceImageUrl: null,
+    referenceHash: '8e7d6c5b4a3928172635445566778899aabbccddeeff00112233445566778899',
+    mrp: 7495,
+    specs: {
+      modelType: 'sneaker',
+      sampleSerial: 'NK-AF1-2026-4421',
+      styleCode: 'CW2288-111',
+    },
     createdAt: '2026-01-12T09:00:00.000Z',
   },
   {
-    id: 'prod-watch-ultra-2',
+    id: 'prod-aw-ult2',
+    sku: 'SKU-AW-ULT2-2026',
+    name: 'Apple Watch Ultra 2',
     brand: 'Apple',
-    modelName: 'Apple Watch Ultra 2',
     category: 'Smartwatches',
-    serialNumber: 'AW-ULT-2026-7782',
-    mrpInr: 89900,
-    modelType: 'smartwatch',
-    model3dUrl: null,
-    hotspotsJson: DEFAULT_HOTSPOTS.smartwatch,
-    referenceNotes:
-      '49mm Natural Titanium case with sapphire crystal front. Confirm etched serial number inside the lower band slot.',
+    serialPrefix: 'AW-ULT-',
+    qrSignature: 'TM-QR-AWU2-7782',
+    referenceImageUrl: null,
+    referenceHash: '7d6c5b4a3928172635445566778899aabbccddeeff00112233445566778899aa',
+    mrp: 89900,
+    specs: {
+      modelType: 'smartwatch',
+      sampleSerial: 'AW-ULT-2026-7782',
+      caseSize: '49mm Natural Titanium',
+    },
     createdAt: '2026-01-15T09:00:00.000Z',
+  },
+  {
+    id: 'prod-sn-xm5',
+    sku: 'SKU-SN-XM5-2026',
+    name: 'Sony WH-1000XM5',
+    brand: 'Sony',
+    category: 'Audio & Wearables',
+    serialPrefix: 'SN-XM5-',
+    qrSignature: 'TM-QR-XM5-3318',
+    referenceImageUrl: null,
+    referenceHash: '6c5b4a3928172635445566778899aabbccddeeff00112233445566778899aabb',
+    mrp: 29990,
+    specs: {
+      modelType: 'shield',
+      sampleSerial: 'SN-XM5-2026-3318',
+      driver: '30mm Carbon Fiber Composite',
+    },
+    createdAt: '2026-01-18T09:00:00.000Z',
   },
 ];
 
-function createSeedHeatmapDataUrl(): string {
-  if (typeof document === 'undefined') return '';
-  try {
-    const c = document.createElement('canvas');
-    c.width = 480;
-    c.height = 300;
-    const ctx = c.getContext('2d');
-    if (!ctx) return '';
-    ctx.fillStyle = '#081b4d';
-    ctx.fillRect(0, 0, 480, 300);
+export const SEEDED_CERTIFICATES: TrustedCertificateRecord[] = [
+  {
+    id: 'cert-rec-1001',
+    certNumber: 'TM-CERT-2026-1001',
+    qrHash: '3a1f7c8e9b2d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789ab',
+    holderName: 'Arjun Karthik',
+    issuerName: 'Trustmark Verification Academy',
+    courseOrTitle: 'Certified Digital Forensics & Anti-Counterfeit Specialist',
+    issueDate: '2026-08-15',
+    expiryDate: '2028-08-15',
+    status: 'ACTIVE',
+    sha256Hash: '1f2e3d4c5b6a79880716253445566778899aabbccddeeff0011223344556677',
+    createdAt: '2026-08-15T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-1002',
+    certNumber: 'TM-CERT-2026-1002',
+    qrHash: '4b2e8d9f0c3a5f6e718293a4b5c6d7e8f90123456789abcdef0123456789abcd',
+    holderName: 'Priya Sundaram',
+    issuerName: 'Indian Institute of Supply Chain Integrity',
+    courseOrTitle: 'Enterprise Product Authenticity & Supply Chain Auditing',
+    issueDate: '2026-10-02',
+    expiryDate: '2029-10-02',
+    status: 'ACTIVE',
+    sha256Hash: '2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f70819',
+    createdAt: '2026-10-02T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-1003',
+    certNumber: 'TM-CERT-2026-1003',
+    qrHash: '5c3f9e0a1d4b607f8293a4b5c6d7e8f90123456789abcdef0123456789abcdef',
+    holderName: 'Karthik Raja',
+    issuerName: 'Anna University AI Forensics Lab',
+    courseOrTitle: 'Applied Computer Vision & Document Tamper Analysis',
+    issueDate: '2026-06-20',
+    expiryDate: null,
+    status: 'ACTIVE',
+    sha256Hash: '3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a',
+    createdAt: '2026-06-20T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-0891',
+    certNumber: 'TM-CERT-2024-0891',
+    qrHash: '6d40af1b2e5c718093a4b5c6d7e8f90123456789abcdef0123456789abcdef01',
+    holderName: 'Vikram Subramanian',
+    issuerName: 'National Skill Certification Board',
+    courseOrTitle: 'Industrial Quality & Barcode Compliance Intern',
+    issueDate: '2024-01-10',
+    expiryDate: '2025-12-31',
+    status: 'EXPIRED',
+    sha256Hash: '4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b',
+    createdAt: '2024-01-10T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-0404',
+    certNumber: 'TM-CERT-2025-0404',
+    qrHash: '7e51b02c3f6d8291a4b5c6d7e8f90123456789abcdef0123456789abcdef0123',
+    holderName: 'Rohan Mehta',
+    issuerName: 'Global Tech Verification Institute',
+    courseOrTitle: 'Full-Stack Security Engineering Fellowship',
+    issueDate: '2025-04-04',
+    expiryDate: '2027-04-04',
+    status: 'REVOKED',
+    sha256Hash: '5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c',
+    createdAt: '2025-04-04T10:00:00.000Z',
+  },
+];
 
-    // Low-error blue border & document texture
-    ctx.strokeStyle = '#06b6d4';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(20, 20, 440, 260);
-    ctx.fillStyle = '#1e3a8a';
-    for (let i = 0; i < 6; i++) {
-      ctx.fillRect(42, 54 + i * 32, 220 + (i % 3) * 55, 10);
-    }
-
-    // Highlighted tampered region (red/yellow ELA cluster)
-    const grad = ctx.createRadialGradient(190, 126, 8, 190, 126, 86);
-    grad.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
-    grad.addColorStop(0.45, 'rgba(245, 158, 11, 0.85)');
-    grad.addColorStop(0.8, 'rgba(16, 185, 129, 0.35)');
-    grad.addColorStop(1, 'rgba(8, 27, 77, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(90, 60, 210, 130);
-
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(112, 92, 162, 60);
-    ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('ELA HOTSPOT: ALTERED TEXT', 112, 84);
-    return c.toDataURL('image/png');
-  } catch {
-    return '';
-  }
+function buildInitialReports(): VerificationLogRecord[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'seed-log-verified',
+      type: 'PRODUCT',
+      inputName: 'Apple AirPods Pro 2 (AP-IND-2026-9901)',
+      inputHash: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3e1c9d0a1f2e3d4c5b6a79801',
+      trustScore: 95,
+      status: 'VERIFIED',
+      tamperScore: 9.2,
+      qrValid: true,
+      matchedRecordId: 'prod-ap-pro2',
+      findings: [
+        {
+          label: 'Database Serial Match',
+          status: 'pass',
+          detail: 'Serial AP-IND-2026-9901 matches trusted Apple prefix AP-IND-.',
+        },
+        {
+          label: 'ELA Compression Analysis',
+          status: 'pass',
+          detail: 'Low global compression error (9.2/100) with zero spliced label regions.',
+        },
+      ],
+      reasons: ['Serial prefix and SKU match the official Apple catalog record.'],
+      suggestions: ['Keep your Digital Trust Passport QR code for future resale proof.'],
+      explanationEn:
+        'Verified & Authentic (95%): Apple AirPods Pro 2 passed serial prefix matching and low-variance ELA analysis.',
+      explanationTa:
+        'Nalla result! Apple AirPods Pro 2 verified (95%). Serial AP-IND-2026-9901 official record-oda match aagudhu.',
+      elaHeatmapBase64: null,
+      previewBase64: null,
+      metadataJson: { isSample: true, brand: 'Apple', serialNumber: 'AP-IND-2026-9901' },
+      createdAt: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
+    },
+    {
+      id: 'seed-log-revoked',
+      type: 'QR_SERIAL',
+      inputName: 'TM-CERT-2025-0404 — Rohan Mehta',
+      inputHash: 'c0535e4be2b79ffd93291305436bf889314e4a3faec05ecffcbb7df31ad9e51a',
+      trustScore: 15,
+      status: 'HIGH_RISK',
+      tamperScore: 0,
+      qrValid: false,
+      matchedRecordId: 'cert-rec-0404',
+      findings: [
+        {
+          label: 'Issuer Registry Status',
+          status: 'fail',
+          detail: 'Certificate TM-CERT-2025-0404 is marked REVOKED by Global Tech Verification Institute.',
+        },
+      ],
+      reasons: ['Certificate TM-CERT-2025-0404 has been officially revoked.'],
+      suggestions: ['Do NOT accept this credential; contact the issuer directly.'],
+      explanationEn:
+        'High Risk (15%): Certificate TM-CERT-2025-0404 is officially REVOKED in the issuer registry.',
+      explanationTa:
+        'Echarikkai! Indha certificate TM-CERT-2025-0404 REVOKE pannappattadhu (15%). Accept pannadheenga.',
+      elaHeatmapBase64: null,
+      previewBase64: null,
+      metadataJson: { isSample: true, certNumber: 'TM-CERT-2025-0404', certificateStatus: 'REVOKED' },
+      createdAt: new Date(now - 1000 * 60 * 60 * 8).toISOString(),
+    },
+  ];
 }
 
-function buildSeedRecords(): {
-  reports: VerificationLogDetail[];
-  passports: DigitalPassportRecord[];
-} {
-  const now = Date.now();
-  const airpodsPassportHash =
-    'a7f3c91d48e20b6f5c3e12ab94f08d6e3c7b19a4f82e5d0c71b3e9a24f6c8d12';
-
-  const airpodsReport: VerificationLogDetail = {
-    id: 'tm-seed-airpods-01',
-    type: 'PRODUCT',
-    inputName: 'Apple AirPods Pro (2nd Gen) — 3D Twin Audit',
-    trustScore: 96,
-    status: 'VERIFIED',
-    findingsJson: [
-      'Serial AP-IND-2026-9901 matched Apple India retail specification in reference registry.',
-      'MagSafe charging case lid seam tolerance and anodized hinge geometry align with CAD baseline.',
-      'USB-C port chamfer, speaker grille symmetry, and front LED diffuser passed visual check.',
-      'Digital Product Passport minted for tamper-proof ownership and resale verification.',
-    ],
-    elaHeatmapBase64: null,
-    metadataJson: {
-      sourceKind: 'MODEL_3D',
-      modelType: 'airpods',
-      modelFormat: 'GLB',
-      serialNumber: 'AP-IND-2026-9901',
-      integrityStatus: 'PASS',
-      magicSignature: 'glTF v2',
-      headerValid: true,
-      vertices: 14820,
-      triangles: 28640,
-      meshes: 8,
-      textures: 3,
-      hasNormals: true,
-      dimensionsLabel: '60.6 × 45.2 × 21.7 mm',
-      sizeBytes: 1843200,
-      sha256Hash: airpodsPassportHash,
-      engine: 'TRUSTMARK Browser Engine',
+function buildInitialPassports(): DigitalPassportRecord[] {
+  return [
+    {
+      id: 'pp-seed-airpods',
+      passportHash: 'e68a463693298ea5c0b9f4e2a1d3c5b7e9f0123456789abcdef0123456789abc',
+      reportId: 'seed-log-verified',
+      itemName: 'Apple AirPods Pro 2',
+      brandOrIssuer: 'Apple',
+      trustScore: 95,
+      verifiedAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
     },
-    aiExplanationEn:
-      'This AirPods Pro (2nd Gen) passed 3D reference tolerance checks and matched serial AP-IND-2026-9901. The lid hinge, LED diffuser, and USB-C cutout match genuine CAD proportions. Safe to buy or resell with its Digital Passport.',
-    aiExplanationTa:
-      'Indha AirPods Pro (2nd Gen) 3D CAD check-la pass aagiduchu. Serial AP-IND-2026-9901 genuine registry-la match aagudhu. Hinge, LED dot, USB-C cutout ellam original maariye irukku. Safe-aa vaangalaam.',
-    createdAt: new Date(now - 1000 * 60 * 35).toISOString(),
-  };
-
-  const airpodsPassport: DigitalPassportRecord = {
-    id: 'pp-seed-airpods-01',
-    passportHash: airpodsPassportHash,
-    verificationLogId: airpodsReport.id,
-    productName: 'Apple AirPods Pro (2nd Gen)',
-    serialNumber: 'AP-IND-2026-9901',
-    ownerName: 'TRUSTMARK Verified Owner',
-    issuedAt: new Date(now - 1000 * 60 * 34).toISOString(),
-    isActive: true,
-    verificationLog: airpodsReport,
-  };
-  airpodsReport.passports = [airpodsPassport];
-
-  const certReport: VerificationLogDetail = {
-    id: 'tm-seed-cert-02',
-    type: 'CERTIFICATE',
-    inputName: 'Course_Completion_Certificate_Sample.jpg',
-    trustScore: 54,
-    status: 'SUSPICIOUS',
-    findingsJson: [
-      'ELA analysis flagged elevated compression error cluster around the holder name banner.',
-      'Software metadata indicates potential export from a design editor (non-camera source).',
-      'SHA-256 hash did not match any pre-seeded issued certificate code in local registry.',
-      'Privacy Shield blurred contact footer regions before rendering this preview.',
-    ],
-    elaHeatmapBase64: createSeedHeatmapDataUrl() || null,
-    metadataJson: {
-      format: 'JPEG',
-      elaTamperScore: 62,
-      tamperDetected: true,
-      privacyMaskApplied: true,
-      editingToolsDetected: ['Canva / Editor Signature (Simulated Sample)'],
-      sha256Hash: '3b90e41f8c2a6d5e10b7c4a98f1d2e3c4b5a6f7e8d9c0b1a2f3e4d5c6b7a8901',
-      engine: 'TRUSTMARK Browser ELA Engine',
-    },
-    aiExplanationEn:
-      'Error Level Analysis found a bright compression mismatch over the name area, which often happens when text is replaced and re-saved. Double-check this certificate directly with the issuing organization before accepting it.',
-    aiExplanationTa:
-      'Indha certificate-la name irukura edathula bright ELA color patch theriyudhu — text edit panni re-save panna ipdi varum. Accept panradhuku munnadi issuer-kitta direct-aa confirm pannunga.',
-    createdAt: new Date(now - 1000 * 60 * 60 * 4).toISOString(),
-  };
-
-  const linkReport: VerificationLogDetail = {
-    id: 'tm-seed-link-03',
-    type: 'LINK',
-    inputName: 'http://apple-mega-sale.xyz/airpods-pro-90off-clone',
-    trustScore: 18,
-    status: 'HIGH_RISK',
-    findingsJson: [
-      'Unsecured HTTP connection — missing HTTPS encryption puts payment details at risk.',
-      'Suspicious high-risk TLD (.xyz) combined with brand impersonation keyword "apple".',
-      'Unrealistic 90% discount vs ₹24,900 MRP strongly indicates a counterfeit clone offer.',
-      'Seller is not listed among authorized marketplace storefronts.',
-    ],
-    elaHeatmapBase64: null,
-    metadataJson: {
-      domain: 'apple-mega-sale.xyz',
-      isHttps: false,
-      isTrustedDomain: false,
-      discountPercent: 90,
-      listedPriceInr: 2499,
-      mrpInr: 24900,
-      sellerName: 'MegaSale Unverified Store',
-      engine: 'TRUSTMARK Browser Risk Engine',
-    },
-    aiExplanationEn:
-      'High scam risk: this site lacks HTTPS, uses a suspicious .xyz domain pretending to be Apple, and offers AirPods Pro at 90% off MRP. Do not enter payment info or UPI details here.',
-    aiExplanationTa:
-      'Periya scam risk: indha site-la HTTPS security illa, .xyz domain-la Apple pera use pannirukanga, 90% discount kudukkuranga. Indha link-la payment or UPI details kudukkaadheenga.',
-    createdAt: new Date(now - 1000 * 60 * 60 * 14).toISOString(),
-  };
-
-  return {
-    reports: [airpodsReport, certReport, linkReport],
-    passports: [airpodsPassport],
-  };
+  ];
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
-let memoryReports: VerificationLogDetail[] = [];
-let memoryPassports: DigitalPassportRecord[] = [];
-let seedInitialized = false;
 
-function readFallback<T>(key: string, fallback: T[]): T[] {
+function openDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_REPORTS)) {
+          const store = db.createObjectStore(STORE_REPORTS, { keyPath: 'id' });
+          store.createIndex('createdAt', 'createdAt', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_PASSPORTS)) {
+          db.createObjectStore(STORE_PASSPORTS, { keyPath: 'passportHash' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return dbPromise;
+}
+
+function readFallback<T>(key: string): T[] {
   try {
     const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as T[];
-    return Array.isArray(parsed) ? parsed : fallback;
+    return raw ? (JSON.parse(raw) as T[]) : [];
   } catch {
-    return fallback;
+    return [];
   }
 }
 
 function writeFallback<T>(key: string, items: T[]): void {
   try {
-    localStorage.setItem(key, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(items.slice(0, 25)));
   } catch {
-    // Ignore quota limits in restricted/private mode; memory copy remains valid.
+    // Ignore storage quota errors (e.g., large base64 images)
   }
 }
 
-function openDatabase(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') {
-    return Promise.resolve(null);
+function notifyDbUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('trustmark-db-updated'));
   }
-  if (dbPromise) return dbPromise;
+}
 
-  dbPromise = new Promise((resolve) => {
-    try {
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
+async function ensureSeeded(db: IDBDatabase): Promise<void> {
+  const count = await new Promise<number>((resolve) => {
+    const tx = db.transaction(STORE_REPORTS, 'readonly');
+    const req = tx.objectStore(STORE_REPORTS).count();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(0);
+  });
 
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(STORE_REPORTS)) {
-          const reportStore = db.createObjectStore(STORE_REPORTS, { keyPath: 'id' });
-          reportStore.createIndex('createdAt', 'createdAt', { unique: false });
-          reportStore.createIndex('type', 'type', { unique: false });
-        }
-        if (!db.objectStoreNames.contains(STORE_PASSPORTS)) {
-          const passportStore = db.createObjectStore(STORE_PASSPORTS, { keyPath: 'passportHash' });
-          passportStore.createIndex('issuedAt', 'issuedAt', { unique: false });
-        }
+  if (count === 0) {
+    const reports = buildInitialReports();
+    const passports = buildInitialPassports();
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
+      const rStore = tx.objectStore(STORE_REPORTS);
+      const pStore = tx.objectStore(STORE_PASSPORTS);
+      reports.forEach((r) => rStore.put(r));
+      passports.forEach((p) => pStore.put(p));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+}
+
+export async function saveLocalReport(report: VerificationLogRecord): Promise<VerificationLogRecord> {
+  const db = await openDb();
+  if (db) {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_REPORTS, 'readwrite');
+      tx.objectStore(STORE_REPORTS).put(report);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } else {
+    const list = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY).filter(
+      (r) => r.id !== report.id,
+    );
+    writeFallback(FALLBACK_REPORTS_KEY, [report, ...list]);
+  }
+  notifyDbUpdated();
+  return report;
+}
+
+export async function listLocalReports(params?: {
+  type?: string;
+  search?: string;
+}): Promise<VerificationLogRecord[]> {
+  let reports: VerificationLogRecord[] = [];
+  const db = await openDb();
+  if (db) {
+    await ensureSeeded(db);
+    reports = await new Promise<VerificationLogRecord[]>((resolve) => {
+      const tx = db.transaction(STORE_REPORTS, 'readonly');
+      const req = tx.objectStore(STORE_REPORTS).getAll();
+      req.onsuccess = () => resolve((req.result as VerificationLogRecord[]) ?? []);
+      req.onerror = () => resolve([]);
+    });
+  } else {
+    reports = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
+    if (reports.length === 0) {
+      reports = buildInitialReports();
+      writeFallback(FALLBACK_REPORTS_KEY, reports);
+    }
+  }
+
+  reports.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+  const filterType = params?.type?.toUpperCase().trim();
+  const q = params?.search?.toLowerCase().trim();
+
+  return reports
+    .filter((r) => (!filterType || filterType === 'ALL' ? true : r.type === filterType))
+    .filter((r) =>
+      !q
+        ? true
+        : r.inputName.toLowerCase().includes(q) ||
+          r.id.toLowerCase().includes(q) ||
+          r.status.toLowerCase().includes(q) ||
+          (r.inputHash || '').toLowerCase().includes(q),
+    )
+    .slice(0, 30);
+}
+
+export async function getLocalReport(id: string): Promise<VerificationLogRecord | null> {
+  const cleanId = (id || '').trim();
+  if (!cleanId) return null;
+
+  if (cleanId === 'latest' || cleanId === 'demo') {
+    const all = await listLocalReports();
+    return all[0] ?? null;
+  }
+
+  const db = await openDb();
+  if (db) {
+    await ensureSeeded(db);
+    const found = await new Promise<VerificationLogRecord | null>((resolve) => {
+      const tx = db.transaction(STORE_REPORTS, 'readonly');
+      const req = tx.objectStore(STORE_REPORTS).get(cleanId);
+      req.onsuccess = () => resolve((req.result as VerificationLogRecord) ?? null);
+      req.onerror = () => resolve(null);
+    });
+    if (found) {
+      const passports = await listLocalPassports();
+      return {
+        ...found,
+        passports: passports.filter((p) => p.reportId === found.id),
       };
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(null);
-      request.onblocked = () => resolve(null);
-    } catch {
-      resolve(null);
     }
-  });
-
-  return dbPromise;
-}
-
-function idbGetAll<T>(db: IDBDatabase, storeName: string): Promise<T[]> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readonly');
-    const store = tx.objectStore(storeName);
-    const req = store.getAll();
-    req.onsuccess = () => resolve((req.result as T[]) ?? []);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function idbGet<T>(db: IDBDatabase, storeName: string, key: string): Promise<T | undefined> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readonly');
-    const store = tx.objectStore(storeName);
-    const req = store.get(key);
-    req.onsuccess = () => resolve(req.result as T | undefined);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function idbPut<T>(db: IDBDatabase, storeName: string, value: T): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readwrite');
-    const store = tx.objectStore(storeName);
-    store.put(value);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-function idbClear(db: IDBDatabase, storeName: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readwrite');
-    const store = tx.objectStore(storeName);
-    store.clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-export async function ensureLocalDbSeeded(): Promise<void> {
-  if (seedInitialized) return;
-  const db = await openDatabase();
-
-  if (db) {
-    try {
-      const existing = await idbGetAll<VerificationLogDetail>(db, STORE_REPORTS);
-      if (existing.length === 0) {
-        const seed = buildSeedRecords();
-        for (const r of seed.reports) {
-          await idbPut(db, STORE_REPORTS, r);
-        }
-        for (const p of seed.passports) {
-          await idbPut(db, STORE_PASSPORTS, p);
-        }
-      }
-      seedInitialized = true;
-      return;
-    } catch {
-      // Fall through to memory/localStorage fallback.
-    }
+    return null;
   }
 
-  memoryReports = readFallback<VerificationLogDetail>(FALLBACK_REPORTS_KEY, []);
-  memoryPassports = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY, []);
-  if (memoryReports.length === 0) {
-    const seed = buildSeedRecords();
-    memoryReports = seed.reports;
-    memoryPassports = seed.passports;
-    writeFallback(FALLBACK_REPORTS_KEY, memoryReports);
-    writeFallback(FALLBACK_PASSPORTS_KEY, memoryPassports);
-  }
-  seedInitialized = true;
+  const all = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
+  return all.find((r) => r.id === cleanId) ?? null;
 }
 
-export async function dbSaveReport(report: VerificationLogDetail): Promise<void> {
-  await ensureLocalDbSeeded();
-  const db = await openDatabase();
+export async function saveLocalPassport(
+  passport: DigitalPassportRecord,
+): Promise<DigitalPassportRecord> {
+  const db = await openDb();
   if (db) {
-    try {
-      await idbPut(db, STORE_REPORTS, report);
-      return;
-    } catch {
-      // Fallback below
-    }
-  }
-  memoryReports = [report, ...memoryReports.filter((r) => r.id !== report.id)];
-  writeFallback(FALLBACK_REPORTS_KEY, memoryReports);
-}
-
-export async function dbListReports(limit = 50): Promise<VerificationLogDetail[]> {
-  await ensureLocalDbSeeded();
-  const db = await openDatabase();
-  let items: VerificationLogDetail[] = [];
-  if (db) {
-    try {
-      items = await idbGetAll<VerificationLogDetail>(db, STORE_REPORTS);
-    } catch {
-      items = memoryReports;
-    }
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(STORE_PASSPORTS, 'readwrite');
+      tx.objectStore(STORE_PASSPORTS).put(passport);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
   } else {
-    items = memoryReports;
+    const list = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY).filter(
+      (p) => p.passportHash !== passport.passportHash,
+    );
+    writeFallback(FALLBACK_PASSPORTS_KEY, [passport, ...list]);
   }
-  return items
-    .slice()
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-    .slice(0, limit);
+  notifyDbUpdated();
+  return passport;
 }
 
-export async function dbGetReport(id: string): Promise<VerificationLogDetail | null> {
-  await ensureLocalDbSeeded();
-  if (id === 'demo' || id === 'latest') {
-    const all = await dbListReports(1);
-    return all[0] ?? null;
-  }
-
-  const db = await openDatabase();
+export async function listLocalPassports(): Promise<DigitalPassportRecord[]> {
+  let list: DigitalPassportRecord[] = [];
+  const db = await openDb();
   if (db) {
-    try {
-      const found = await idbGet<VerificationLogDetail>(db, STORE_REPORTS, id);
-      if (found) return found;
-    } catch {
-      // Fallback below
-    }
-  }
-  return memoryReports.find((r) => r.id === id) ?? null;
-}
-
-export async function dbSavePassport(passport: DigitalPassportRecord): Promise<void> {
-  await ensureLocalDbSeeded();
-  const db = await openDatabase();
-  if (db) {
-    try {
-      await idbPut(db, STORE_PASSPORTS, passport);
-      return;
-    } catch {
-      // Fallback below
-    }
-  }
-  memoryPassports = [
-    passport,
-    ...memoryPassports.filter((p) => p.passportHash !== passport.passportHash),
-  ];
-  writeFallback(FALLBACK_PASSPORTS_KEY, memoryPassports);
-}
-
-export async function dbListPassports(): Promise<DigitalPassportRecord[]> {
-  await ensureLocalDbSeeded();
-  const db = await openDatabase();
-  let items: DigitalPassportRecord[] = [];
-  if (db) {
-    try {
-      items = await idbGetAll<DigitalPassportRecord>(db, STORE_PASSPORTS);
-    } catch {
-      items = memoryPassports;
-    }
+    await ensureSeeded(db);
+    list = await new Promise<DigitalPassportRecord[]>((resolve) => {
+      const tx = db.transaction(STORE_PASSPORTS, 'readonly');
+      const req = tx.objectStore(STORE_PASSPORTS).getAll();
+      req.onsuccess = () => resolve((req.result as DigitalPassportRecord[]) ?? []);
+      req.onerror = () => resolve([]);
+    });
   } else {
-    items = memoryPassports;
-  }
-  return items.slice().sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt));
-}
-
-export async function dbGetPassport(hash: string): Promise<DigitalPassportRecord | null> {
-  await ensureLocalDbSeeded();
-  if (hash === 'demo' || hash === 'demo-hash' || hash === 'latest') {
-    const all = await dbListPassports();
-    return all[0] ?? null;
-  }
-
-  const db = await openDatabase();
-  if (db) {
-    try {
-      const found = await idbGet<DigitalPassportRecord>(db, STORE_PASSPORTS, hash);
-      if (found) return found;
-    } catch {
-      // Fallback below
+    list = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY);
+    if (list.length === 0) {
+      list = buildInitialPassports();
+      writeFallback(FALLBACK_PASSPORTS_KEY, list);
     }
   }
-  return memoryPassports.find((p) => p.passportHash === hash) ?? null;
+  list.sort((a, b) => Date.parse(b.verifiedAt) - Date.parse(a.verifiedAt));
+  return list;
+}
+
+export async function getLocalPassport(hash: string): Promise<DigitalPassportRecord | null> {
+  const list = await listLocalPassports();
+  if (hash === 'latest' || hash === 'demo' || hash === 'demo-hash') {
+    return list[0] ?? null;
+  }
+  return list.find((p) => p.passportHash === hash) ?? null;
+}
+
+export async function getLocalStats(): Promise<DashboardStats> {
+  const [reports, passports] = await Promise.all([listLocalReports(), listLocalPassports()]);
+  const totalScans = reports.length;
+  const verifiedCount = reports.filter((r) => r.status === 'VERIFIED').length;
+  const suspiciousCount = reports.filter((r) => r.status === 'SUSPICIOUS').length;
+  const highRiskCount = reports.filter((r) => r.status === 'HIGH_RISK').length;
+  const unableToVerifyCount = reports.filter((r) => r.status === 'UNABLE_TO_VERIFY').length;
+  const tamperChecks = reports.filter((r) => r.type === 'CERTIFICATE').length;
+  const avgTrustScore =
+    totalScans > 0 ? Math.round(reports.reduce((acc, r) => acc + r.trustScore, 0) / totalScans) : 0;
+
+  return {
+    totalScans,
+    verifiedCount,
+    suspiciousCount,
+    highRiskCount,
+    unableToVerifyCount,
+    tamperChecks,
+    avgTrustScore,
+    totalProducts: SEEDED_PRODUCTS.length,
+    totalCertificates: SEEDED_CERTIFICATES.length,
+    totalPassports: passports.length,
+  };
 }
 
 export async function dbClearAndReseed(): Promise<void> {
-  const db = await openDatabase();
+  const db = await openDb();
   if (db) {
-    try {
-      await idbClear(db, STORE_REPORTS);
-      await idbClear(db, STORE_PASSPORTS);
-    } catch {
-      // Ignore and reset fallback below
-    }
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
+      tx.objectStore(STORE_REPORTS).clear();
+      tx.objectStore(STORE_PASSPORTS).clear();
+      const rStore = tx.objectStore(STORE_REPORTS);
+      const pStore = tx.objectStore(STORE_PASSPORTS);
+      buildInitialReports().forEach((r) => rStore.put(r));
+      buildInitialPassports().forEach((p) => pStore.put(p));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } else {
+    writeFallback(FALLBACK_REPORTS_KEY, buildInitialReports());
+    writeFallback(FALLBACK_PASSPORTS_KEY, buildInitialPassports());
   }
-  memoryReports = [];
-  memoryPassports = [];
-  writeFallback(FALLBACK_REPORTS_KEY, []);
-  writeFallback(FALLBACK_PASSPORTS_KEY, []);
-  seedInitialized = false;
-  await ensureLocalDbSeeded();
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('trustmark-db-updated'));
-  }
+  notifyDbUpdated();
 }

@@ -50,6 +50,7 @@ EDITING_TOOL_SIGNATURES: tuple[str, ...] = (
     "sejda",
     "pdfelement",
     "foxit",
+    "acrobat",
     "nitro",
     "pixlr",
     "photopea",
@@ -60,8 +61,10 @@ EDITING_TOOL_SIGNATURES: tuple[str, ...] = (
     "paint.net",
     "snapseed",
     "picsart",
+    "lightroom",
     "inshot",
     "fotor",
+    "remove.bg",
 )
 
 CAMERA_EXIF_KEYS: tuple[str, ...] = (
@@ -336,6 +339,34 @@ def perform_ela(image_bytes: bytes, quality: int = 90) -> dict[str, Any]:
     block_spread = float(np.std(block_means)) if block_means else 0.0
     block_peak = float(np.max(block_means)) if block_means else 0.0
 
+    # 8x8 grid block variance & outlier hotspot detection (matches browser Canvas ELA)
+    grid = 8
+    bw = max(1, width // grid)
+    bh = max(1, height // grid)
+    grid_means: list[float] = []
+    for gy in range(grid):
+        for gx in range(grid):
+            y1 = gy * bh
+            y2 = height if gy == grid - 1 else (gy + 1) * bh
+            x1 = gx * bw
+            x2 = width if gx == grid - 1 else (gx + 1) * bw
+            sub = gray_error[y1:y2, x1:x2]
+            grid_means.append(float(np.mean(sub)) if sub.size > 0 else 0.0)
+    grid_mean_avg = float(np.mean(grid_means)) if grid_means else 0.0
+    grid_std = float(np.std(grid_means)) if grid_means else 0.0
+    grid_peak = float(np.max(grid_means)) if grid_means else 0.0
+    hotspot_threshold = grid_mean_avg + 2.2 * max(grid_std, 0.35)
+    hotspot_blocks = sum(1 for v in grid_means if v > hotspot_threshold)
+    hotspot_pct = round((hotspot_blocks / max(1, len(grid_means))) * 100.0, 1)
+
+    # Document / Certificate light-paper background heuristic
+    orig_u8 = orig_arr.astype(np.uint8)
+    luma = 0.299 * orig_u8[:, :, 0] + 0.587 * orig_u8[:, :, 1] + 0.114 * orig_u8[:, :, 2]
+    max_c = np.max(orig_u8, axis=2).astype(np.float32)
+    min_c = np.min(orig_u8, axis=2).astype(np.float32)
+    sat = np.where(max_c > 0, (max_c - min_c) / np.maximum(max_c, 1.0), 0.0)
+    light_paper_ratio = float(np.mean((luma >= 188) & (sat <= 0.26)))
+
     # Amplify brightness while preventing clean uniform noise from turning solid red
     scale = min(15.0, 255.0 / max(max_error, 20.0))
     amplified_gray = np.clip(gray_error * scale, 0, 255).astype(np.uint8)
@@ -396,7 +427,12 @@ def perform_ela(image_bytes: bytes, quality: int = 90) -> dict[str, Any]:
         "ela_tamper_score": ela_tamper_score,
         "detected_hot_regions": hot_regions,
         "mean_error": round(mean_error, 2),
+        "std_error": round(grid_std, 2),
         "max_error": round(max_error, 2),
+        "peak_ela": round(grid_peak, 2),
+        "hotspot_blocks": int(hotspot_blocks),
+        "hotspot_pct": hotspot_pct,
+        "light_paper_ratio": round(light_paper_ratio, 3),
         "p99_error": round(p99_error, 2),
         "high_error_ratio": round(high_error_ratio, 4),
         "image_size": {"width": width, "height": height},

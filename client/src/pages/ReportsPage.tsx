@@ -1,25 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Box,
   ExternalLink,
   FileCheck2,
   FileSearch,
-  Link2,
   Loader2,
+  QrCode,
   RefreshCw,
   Search,
   Sparkles,
 } from 'lucide-react';
 import { getOfficialStatusMeta } from '../components/TrustGauge';
 import {
-  extractApiError,
   fetchReports,
-  type ApiDiagnosticError,
-  type VerificationLogDetail,
+  fetchStats,
+  type DashboardStats,
+  type VerificationLogRecord,
+  type VerificationType,
 } from '../services/api';
 
-type TypeFilter = 'ALL' | 'PRODUCT' | 'CERTIFICATE' | 'LINK';
+type TypeFilter = 'ALL' | VerificationType;
 
 function formatDate(iso: string): string {
   try {
@@ -32,7 +33,7 @@ function formatDate(iso: string): string {
   }
 }
 
-function getTypeMeta(type: VerificationLogDetail['type']) {
+function getTypeMeta(type: VerificationType) {
   switch (type) {
     case 'PRODUCT':
       return {
@@ -48,11 +49,11 @@ function getTypeMeta(type: VerificationLogDetail['type']) {
         classes:
           'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-[#22D3EE]',
       };
-    case 'LINK':
+    case 'QR_SERIAL':
     default:
       return {
-        label: 'LINK',
-        icon: Link2,
+        label: 'QR_SERIAL',
+        icon: QrCode,
         classes:
           'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
       };
@@ -60,62 +61,43 @@ function getTypeMeta(type: VerificationLogDetail['type']) {
 }
 
 export function ReportsPage() {
-  const [reports, setReports] = useState<VerificationLogDetail[]>([]);
+  const [reports, setReports] = useState<VerificationLogRecord[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [, setError] = useState<ApiDiagnosticError | null>(null);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
   const [query, setQuery] = useState('');
 
-  const loadReports = useCallback(async () => {
+  const loadData = useCallback(async (filter: TypeFilter, search: string) => {
     setLoading(true);
-    setError(null);
     try {
-      const list = await fetchReports();
+      const [list, kpi] = await Promise.all([
+        fetchReports({ type: filter, search }),
+        fetchStats(),
+      ]);
       setReports(list);
-    } catch (err) {
-      setError(extractApiError(err));
+      setStats(kpi);
+    } catch {
+      // Keep prior rows on transient errors
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadReports();
-    const handleDbUpdate = () => {
-      void loadReports();
-    };
-    window.addEventListener('trustmark-db-updated', handleDbUpdate);
-    return () => {
-      window.removeEventListener('trustmark-db-updated', handleDbUpdate);
-    };
-  }, [loadReports]);
+    const timer = window.setTimeout(() => {
+      void loadData(typeFilter, query);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [typeFilter, query, loadData]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return reports.filter((item) => {
-      if (typeFilter !== 'ALL' && item.type !== typeFilter) return false;
-      if (!q) return true;
-      return (
-        item.inputName.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q) ||
-        item.status.toLowerCase().includes(q)
-      );
-    });
-  }, [query, reports, typeFilter]);
-
-  const stats = useMemo(
-    () => ({
-      total: reports.length,
-      verified: reports.filter((r) => r.status === 'VERIFIED').length,
-      suspicious: reports.filter((r) => r.status === 'SUSPICIOUS').length,
-      highRisk: reports.filter((r) => r.status === 'HIGH_RISK').length,
-    }),
-    [reports],
-  );
+  useEffect(() => {
+    const onUpdated = () => void loadData(typeFilter, query);
+    window.addEventListener('trustmark-db-updated', onUpdated);
+    return () => window.removeEventListener('trustmark-db-updated', onUpdated);
+  }, [loadData, typeFilter, query]);
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="cobalt-pill">
@@ -123,41 +105,45 @@ export function ReportsPage() {
             <span>Verification History</span>
           </span>
           <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-            Verification Reports History
+            Reports History
           </h1>
           <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
-            Browse your 30 most recent product, certificate, and pre-purchase link checks.
+            Search and filter the latest 30 product, certificate, and QR/serial verification audits.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/report/demo" className="saas-btn-primary px-4 py-2 text-xs">
+          <Link to="/report/latest" className="saas-btn-primary px-4 py-2 text-xs">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Open Latest Report</span>
           </Link>
           <button
             type="button"
-            onClick={() => void loadReports()}
+            onClick={() => void loadData(typeFilter, query)}
             disabled={loading}
             className="saas-btn-secondary px-4 py-2 text-xs"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE] ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE] ${
+                loading ? 'animate-spin' : ''
+              }`}
+            />
             <span>Refresh</span>
           </button>
         </div>
       </div>
 
-      {/* Summary Stat Cards */}
+      {/* Live Stats Counters */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           {
-            label: 'Total Saved',
-            value: stats.total,
+            label: 'Total Scans',
+            value: stats?.totalScans ?? reports.length,
             cls: 'border-[#E2E8F0] bg-white text-[#2563EB] dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#60A5FA]',
           },
-          { label: 'Verified', value: stats.verified, cls: 'status-verified' },
-          { label: 'Suspicious', value: stats.suspicious, cls: 'status-suspicious' },
-          { label: 'High Risk', value: stats.highRisk, cls: 'status-high-risk' },
+          { label: 'Verified', value: stats?.verifiedCount ?? 0, cls: 'status-verified' },
+          { label: 'Suspicious', value: stats?.suspiciousCount ?? 0, cls: 'status-suspicious' },
+          { label: 'High Risk', value: stats?.highRiskCount ?? 0, cls: 'status-high-risk' },
         ].map((stat) => (
           <div key={stat.label} className={`rounded-3xl border px-4 py-4 text-center shadow-sm ${stat.cls}`}>
             <div className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
@@ -173,7 +159,7 @@ export function ReportsPage() {
       {/* Filters & Search */}
       <div className="saas-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5 rounded-full bg-slate-100/90 p-1 dark:bg-[#070B14]">
-          {(['ALL', 'PRODUCT', 'CERTIFICATE', 'LINK'] as const).map((tab) => (
+          {(['ALL', 'PRODUCT', 'CERTIFICATE', 'QR_SERIAL'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
@@ -196,46 +182,31 @@ export function ReportsPage() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, ID, or status…"
+            placeholder="Search name, ID, hash, or status…"
             className="saas-input py-2 pl-9 text-xs"
           />
         </div>
       </div>
 
-      {/* Loading / Empty / Table */}
       {loading && reports.length === 0 ? (
-        <div className="saas-card flex min-h-[260px] flex-col items-center justify-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
+        <div className="saas-card flex min-h-[240px] flex-col items-center justify-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
           <Loader2 className="h-7 w-7 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
-          <span className="font-mono text-xs">Loading verification history…</span>
+          <span className="font-mono text-xs">Loading verification reports…</span>
         </div>
-      ) : filtered.length === 0 ? (
-        <div className="saas-card flex min-h-[260px] flex-col items-center justify-center p-8 text-center">
+      ) : reports.length === 0 ? (
+        <div className="saas-card flex min-h-[240px] flex-col items-center justify-center p-8 text-center">
           <div className="cobalt-icon-circle mb-3 h-12 w-12">
             <FileCheck2 className="h-6 w-6" />
           </div>
           <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-            {reports.length === 0 ? 'No verifications saved yet' : 'No matching reports'}
+            No matching reports found
           </h2>
-          <p className="mt-2 max-w-md text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
-            {reports.length === 0
-              ? 'Run a 3D product scan, certificate forensic check, or pre-purchase link scan to build your verification history.'
-              : 'Try clearing your search or switching the verification type filter.'}
+          <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            Try clearing filters or run a new product, certificate, or QR/serial verification.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-            <Link to="/verify/product" className="saas-btn-primary px-4 py-2 text-xs">
-              Scan 3D Product
-            </Link>
-            <Link to="/verify/certificate" className="saas-btn-secondary px-4 py-2 text-xs">
-              Verify Certificate
-            </Link>
-            <Link to="/report/demo" className="saas-btn-secondary px-4 py-2 text-xs">
-              View Sample Report
-            </Link>
-          </div>
         </div>
       ) : (
         <>
-          {/* Desktop Table */}
           <div className="saas-card hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-left text-xs">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-mono text-[10px] uppercase tracking-wider text-[#64748B] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
@@ -249,15 +220,12 @@ export function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white dark:divide-[#1E293B] dark:bg-[#0F172A]">
-                {filtered.map((item) => {
+                {reports.map((item) => {
                   const typeMeta = getTypeMeta(item.type);
                   const TypeIcon = typeMeta.icon;
                   const statusMeta = getOfficialStatusMeta(item.status);
                   return (
-                    <tr
-                      key={item.id}
-                      className="transition hover:bg-slate-50/80 dark:hover:bg-[#1E293B]/45"
-                    >
+                    <tr key={item.id} className="transition hover:bg-slate-50/80 dark:hover:bg-[#1E293B]/45">
                       <td className="px-5 py-3.5">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${typeMeta.classes}`}
@@ -276,7 +244,7 @@ export function ReportsPage() {
                       </td>
                       <td className="px-5 py-3.5">
                         <span className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 font-mono text-xs font-bold text-[#0F172A] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#F8FAFC]">
-                          {item.trustScore}/100
+                          {item.trustScore}%
                         </span>
                       </td>
                       <td className="px-5 py-3.5">
@@ -292,7 +260,7 @@ export function ReportsPage() {
                       <td className="px-5 py-3.5 text-right">
                         <Link
                           to={`/report/${item.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA] dark:hover:bg-[#2563EB] dark:hover:text-white"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 font-semibold text-[#1D4ED8] transition hover:bg-[#2563EB] hover:text-white dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]"
                         >
                           <span>View Report</span>
                           <ExternalLink className="h-3 w-3" />
@@ -305,9 +273,8 @@ export function ReportsPage() {
             </table>
           </div>
 
-          {/* Mobile Card List */}
           <div className="space-y-3 md:hidden">
-            {filtered.map((item) => {
+            {reports.map((item) => {
               const typeMeta = getTypeMeta(item.type);
               const TypeIcon = typeMeta.icon;
               const statusMeta = getOfficialStatusMeta(item.status);
@@ -336,7 +303,7 @@ export function ReportsPage() {
                   </div>
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-[#1E293B]">
                     <span className={`font-mono text-sm font-bold ${statusMeta.textClass}`}>
-                      Score: {item.trustScore}/100
+                      Score: {item.trustScore}%
                     </span>
                     <Link
                       to={`/report/${item.id}`}

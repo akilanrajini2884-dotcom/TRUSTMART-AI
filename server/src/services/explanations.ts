@@ -1,47 +1,93 @@
-import type { VerificationStatus, VerificationType } from '../types/verification';
+import type { FindingItem, VerificationStatus, VerificationType } from '../types/verification';
 
 interface ExplanationInput {
   type: VerificationType;
   status: VerificationStatus;
   trustScore: number;
   subject: string;
-  findings: string[];
+  findings: FindingItem[];
+  reasons?: string[];
+  suggestions?: string[];
 }
 
 export function buildBilingualExplanation(input: ExplanationInput): {
-  aiExplanationEn: string;
-  aiExplanationTa: string;
+  explanationEn: string;
+  explanationTa: string;
+  reasons: string[];
+  suggestions: string[];
 } {
-  const topFindingsEn = input.findings.slice(0, 3).join(' ');
   const subjectLabel = input.subject || 'submitted item';
+  const failed = input.findings.filter((f) => f.status === 'fail');
+  const warned = input.findings.filter((f) => f.status === 'warn');
+  const passed = input.findings.filter((f) => f.status === 'pass');
+
+  const reasons =
+    input.reasons && input.reasons.length > 0
+      ? input.reasons
+      : [
+          ...failed.map((f) => `${f.label}: ${f.detail}`),
+          ...warned.slice(0, 2).map((f) => `${f.label}: ${f.detail}`),
+          ...(failed.length === 0 && warned.length === 0
+            ? passed.slice(0, 3).map((f) => `${f.label}: ${f.detail}`)
+            : []),
+        ];
+
+  let suggestions = input.suggestions && input.suggestions.length > 0 ? input.suggestions : [];
+  if (suggestions.length === 0) {
+    if (input.status === 'VERIFIED') {
+      suggestions = [
+        'Save or share the minted Digital Trust Passport QR for future resale or employer verification.',
+        'Retain the original invoice or issuer email alongside this verification report.',
+      ];
+    } else if (input.status === 'SUSPICIOUS') {
+      suggestions = [
+        'Request the original unaltered file or clearer high-resolution photo showing the serial/QR label.',
+        'Cross-check directly with the official brand warranty portal or issuing organization before accepting.',
+      ];
+    } else if (input.status === 'HIGH_RISK') {
+      suggestions = [
+        'Do NOT proceed with purchase, payment, or credential acceptance based on this item.',
+        'Download the PDF verification report and report suspected fraud or tampering to the issuer/platform.',
+      ];
+    } else {
+      suggestions = [
+        'Upload a sharper, uncropped image or original PDF containing a readable QR code or serial number.',
+        'Enter the exact serial number or certificate ID manually to run a direct database lookup.',
+      ];
+    }
+  }
 
   if (input.status === 'VERIFIED') {
     return {
-      aiExplanationEn: `${input.type} verification for "${subjectLabel}" passed with a high trust score of ${input.trustScore}/100. ${
-        topFindingsEn || 'No tampering or counterfeit anomalies were detected.'
-      }`,
-      aiExplanationTa: `"${subjectLabel}" க்கான ${input.type} சரிபார்ப்பு ${input.trustScore}/100 நம்பிக்கை மதிப்பெண்ணுடன் வெற்றிகரமாக உறுதிப்படுத்தப்பட்டது. எந்தவித மாற்றம் அல்லது போலி அறிகுறிகளும் கண்டறியப்படவில்லை.`,
+      explanationEn: `Verified & Authentic (${input.trustScore}%): ${input.type} check for "${subjectLabel}" passed all critical integrity, database, and authenticity checks.`,
+      explanationTa: `Nalla result! "${subjectLabel}" verified (${input.trustScore}%). Database match, QR/hash check, matrum tamper detection ellame sariya pass aayiduchu.`,
+      reasons,
+      suggestions,
     };
   }
 
   if (input.status === 'SUSPICIOUS') {
     return {
-      aiExplanationEn: `${input.type} verification for "${subjectLabel}" returned a suspicious trust score of ${input.trustScore}/100. Manual inspection is recommended before trusting this item. ${topFindingsEn}`,
-      aiExplanationTa: `"${subjectLabel}" க்கான ${input.type} சரிபார்ப்பு ${input.trustScore}/100 என சந்தேகத்திற்குரிய மதிப்பெண்ணை வழங்கியுள்ளது. இதை நம்புவதற்கு முன் நேரில் அல்லது அதிகாரப்பூர்வமாக மீண்டும் சரிபார்க்கவும்.`,
+      explanationEn: `Suspicious / Needs Further Check (${input.trustScore}%): ${input.type} verification for "${subjectLabel}" detected minor anomalies or missing confirmation data. Perform a manual check before trusting.`,
+      explanationTa: `Sandhegam (${input.trustScore}%): "${subjectLabel}" check-la sila chinnadha doubt/warning vandhurukku. Official portal illa issuer kitta oru dhadava confirm pannitu nambunga.`,
+      reasons,
+      suggestions,
     };
   }
 
   if (input.status === 'HIGH_RISK') {
     return {
-      aiExplanationEn: `Alert: ${input.type} verification for "${subjectLabel}" flagged HIGH RISK with a trust score of ${input.trustScore}/100. Do not proceed with purchase or acceptance without direct issuer confirmation. ${topFindingsEn}`,
-      aiExplanationTa: `எச்சரிக்கை: "${subjectLabel}" க்கான ${input.type} சரிபார்ப்பு ${input.trustScore}/100 மதிப்பெண்ணுடன் அதிக ஆபத்து எனக் குறிக்கப்பட்டுள்ளது. அதிகாரப்பூர்வ உறுதிப்படுத்தல் இன்றி இதை வாங்கவோ ஏற்கவோ வேண்டாம்.`,
+      explanationEn: `High Risk / Likely Fake (${input.trustScore}%): ${input.type} verification for "${subjectLabel}" flagged serious integrity, revocation, or tampering issues. Avoid trusting this item.`,
+      explanationTa: `Echarikkai! High Risk (${input.trustScore}%): "${subjectLabel}" fake illa tampered/revoked aaga chance romba adhigam. Idhai accept pannவோ vaangavோ vendaam.`,
+      reasons,
+      suggestions,
     };
   }
 
   return {
-    aiExplanationEn: `${input.type} verification for "${subjectLabel}" could not be conclusively verified (score ${input.trustScore}/100). ${
-      topFindingsEn || 'Additional reference data is required.'
-    }`,
-    aiExplanationTa: `"${subjectLabel}" க்கான ${input.type} சரிபார்ப்பை உறுதியாக முடிக்க முடியவில்லை (மதிப்பெண் ${input.trustScore}/100). கூடுதல் அதிகாரப்பூர்வ விவரங்கள் தேவைப்படுகின்றன.`,
+    explanationEn: `Unable to Verify (${input.trustScore}%): Not enough readable data was found for "${subjectLabel}". Upload a clearer image or supply a valid serial/certificate ID.`,
+    explanationTa: `Verify panna mudiyala (${input.trustScore}%): "${subjectLabel}"-la podhumaana clear-ana detail/QR illa. Clear photo illa serial/certificate number kuduthu try pannunga.`,
+    reasons,
+    suggestions,
   };
 }

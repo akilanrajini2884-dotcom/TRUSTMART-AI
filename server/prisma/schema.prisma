@@ -2,52 +2,68 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Local zero-setup dev uses SQLite (matches DATABASE_URL="file:./dev.db").
+// For production PostgreSQL (Supabase / Render Postgres), change provider to:
+//   provider = "postgresql"
+// and set DATABASE_URL="postgresql://user:pass@host:5432/trustmark?schema=public"
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
-model ProductCatalog {
-  id             String   @id @default(cuid())
-  brand          String
-  modelName      String
-  category       String
-  serialNumber   String   @unique
-  mrpInr         Int
-  modelType      String
-  model3dUrl     String?
-  hotspotsJson   String   @default("[]")
-  referenceNotes String?
-  createdAt      DateTime @default(now())
+model TrustedProduct {
+  id                String   @id @default(cuid())
+  sku               String   @unique
+  name              String
+  brand             String
+  category          String
+  serialPrefix      String
+  qrSignature       String
+  referenceImageUrl String?
+  referenceHash     String
+  mrp               Float
+  specs             String   @default("{}")
+  createdAt         DateTime @default(now())
 
   @@index([brand])
-  @@index([modelType])
+  @@index([serialPrefix])
 }
 
-model IssuedCertificate {
+model TrustedCertificate {
   id            String   @id @default(cuid())
-  certCode      String   @unique
+  certNumber    String   @unique
+  qrHash        String   @unique
   holderName    String
   issuerName    String
   courseOrTitle String
   issueDate     String
-  sha256Hash    String   @unique
+  expiryDate    String?
+  status        String   @default("ACTIVE")
+  sha256Hash    String
   createdAt     DateTime @default(now())
 
   @@index([issuerName])
+  @@index([status])
 }
 
 model VerificationLog {
   id               String            @id @default(cuid())
   type             String
   inputName        String
+  inputHash        String            @default("")
   trustScore       Int
   status           String
-  findingsJson     String            @default("[]")
+  tamperScore      Float             @default(0)
+  qrValid          Boolean?
+  matchedRecordId  String?
+  findings         String            @default("[]")
+  reasons          String            @default("[]")
+  suggestions      String            @default("[]")
+  explanationEn    String
+  explanationTa    String
   elaHeatmapBase64 String?
+  previewBase64    String?
   metadataJson     String?
-  aiExplanationEn  String
-  aiExplanationTa  String
   createdAt        DateTime          @default(now())
   passports        DigitalPassport[]
 
@@ -57,16 +73,14 @@ model VerificationLog {
 }
 
 model DigitalPassport {
-  id                String          @id @default(cuid())
-  passportHash      String          @unique
-  verificationLogId String
-  verificationLog   VerificationLog @relation(fields: [verificationLogId], references: [id], onDelete: Cascade)
-  productName       String
-  serialNumber      String
-  ownerName         String
-  issuedAt          DateTime        @default(now())
-  isActive          Boolean         @default(true)
+  id            String          @id @default(cuid())
+  passportHash  String          @unique
+  reportId      String
+  report        VerificationLog @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  itemName      String
+  brandOrIssuer String
+  trustScore    Int
+  verifiedAt    DateTime        @default(now())
 
-  @@index([verificationLogId])
-  @@index([serialNumber])
+  @@index([reportId])
 }

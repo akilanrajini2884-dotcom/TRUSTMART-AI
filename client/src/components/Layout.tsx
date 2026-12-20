@@ -31,10 +31,13 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-medium">
             <Link to="/verify/product" className="hover:text-[#2563EB] dark:hover:text-[#22D3EE]">
-              3D Product Studio
+              Product Check
             </Link>
             <Link to="/verify/certificate" className="hover:text-[#2563EB] dark:hover:text-[#22D3EE]">
               Certificate Forensics
+            </Link>
+            <Link to="/verify/qr" className="hover:text-[#2563EB] dark:hover:text-[#22D3EE]">
+              QR &amp; Serial
             </Link>
             <Link to="/reports" className="hover:text-[#2563EB] dark:hover:text-[#22D3EE]">
               Reports History

@@ -1,23 +1,31 @@
 import axios from 'axios';
-import type { ViewerHotspot } from '../components/Viewer3D';
-import { API_BASE_URL, remoteApi, withRemoteFallback } from '../lib/apiClient';
+import {
+  API_BASE_URL,
+  API_ORIGIN,
+  WS_BASE_URL,
+  hasRemoteBackend,
+  remoteApi,
+  withRemoteFallback,
+} from '../lib/apiClient';
+import {
+  SEEDED_CERTIFICATES,
+  SEEDED_PRODUCTS,
+  getLocalPassport,
+  getLocalReport,
+  getLocalStats,
+  listLocalPassports,
+  listLocalReports,
+  saveLocalPassport,
+  saveLocalReport,
+} from '../lib/localDb';
 import {
   localCreatePassport,
-  localGetPassport,
-  localGetReport,
-  localListCertificates,
-  localListPassports,
-  localListProducts,
-  localListReports,
   localVerifyCertificate,
-  localVerifyCertificatesBulk,
-  localVerifyLink,
-  localVerifyModel3d,
   localVerifyProductImage,
+  localVerifyQrSerial,
 } from '../lib/localEngine';
 
-export { API_BASE_URL };
-
+export { API_BASE_URL, API_ORIGIN, WS_BASE_URL };
 export const api = remoteApi;
 
 export type VerificationStatus =
@@ -26,228 +34,162 @@ export type VerificationStatus =
   | 'HIGH_RISK'
   | 'UNABLE_TO_VERIFY';
 
+export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL';
+
+export type FindingStatus = 'pass' | 'warn' | 'fail';
+
+export interface FindingItem {
+  label: string;
+  status: FindingStatus;
+  detail: string;
+}
+
 export interface HealthResponse {
   status: string;
   service: string;
   timestamp: string;
-}
-
-export interface ProductRecord {
-  id: string;
-  brand: string;
-  modelName: string;
-  category: string;
-  serialNumber: string;
-  mrpInr: number;
-  modelType: string;
-  model3dUrl: string | null;
-  hotspotsJson: ViewerHotspot[];
-  referenceNotes: string | null;
-  createdAt: string;
-}
-
-export interface VerificationLogRecord {
-  id: string;
-  type: 'PRODUCT' | 'CERTIFICATE' | 'LINK';
-  inputName: string;
-  trustScore: number;
-  status: VerificationStatus;
-  findingsJson: string[];
-  elaHeatmapBase64: string | null;
-  metadataJson: Record<string, unknown> | null;
-  aiExplanationEn: string;
-  aiExplanationTa: string;
-  createdAt: string;
-}
-
-export interface LinkScanAnalysis {
-  normalizedUrl: string;
-  domain: string;
-  isHttps: boolean;
-  isTrustedDomain: boolean;
-  discountPercent: number | null;
-  trustScore: number;
-  status: VerificationStatus;
-  findings: string[];
-  redFlags: string[];
-}
-
-export interface VerifyLinkRequest {
-  url: string;
-  listedPriceInr?: number;
-  mrpInr?: number;
-  sellerName?: string;
-  productId?: string;
-}
-
-export interface VerifyLinkResponse {
-  report: VerificationLogRecord;
-  analysis: LinkScanAnalysis;
-}
-
-export interface VerifyProductResponse {
-  scanId: string;
-  report: VerificationLogRecord;
-  matchedProduct: ProductRecord | null;
-  aiResult: Record<string, unknown> & {
-    previewBase64?: string | null;
-    is_pdf?: boolean;
-    page_count?: number;
+  database: { connected: boolean; error?: string };
+  aiEngine: {
+    reachable: boolean;
+    url: string;
+    status: string;
+    modules?: Record<string, boolean>;
+    error?: string;
   };
 }
 
-export interface VerifyModel3dResponse {
-  scanId: string;
-  report: VerificationLogRecord;
-  matchedProduct: ProductRecord | null;
-  audit: {
-    format: string;
-    fileName: string;
-    sizeBytes: number;
-    sha256Hash: string;
-    integrityStatus: 'PASS' | 'WARNING' | 'FAILED';
-    vertices: number;
-    triangles: number;
-    meshes: number;
-    textures: number;
-    hasNormals: boolean;
-    boundingBox: { width: number; height: number; depth: number } | null;
-    dimensionsLabel: string;
-    trustScore: number;
-    status: VerificationStatus;
-    findings: string[];
-    explanationEn: string;
-    explanationTa: string;
-  };
+export interface DashboardStats {
+  totalScans: number;
+  verifiedCount: number;
+  suspiciousCount: number;
+  highRiskCount: number;
+  unableToVerifyCount: number;
+  tamperChecks: number;
+  avgTrustScore: number;
+  totalProducts: number;
+  totalCertificates: number;
+  totalPassports: number;
 }
 
-export interface CertificateRecord {
-  id: string;
-  certCode: string;
-  holderName: string;
-  issuerName: string;
-  courseOrTitle: string;
-  issueDate: string;
-  sha256Hash: string;
-  createdAt: string;
-}
-
-export interface IssueCertificateRequest {
-  certCode: string;
-  holderName: string;
-  issuerName: string;
-  courseOrTitle: string;
-  issueDate: string;
-}
-
-export interface IssueCertificateResponse {
-  certificate: CertificateRecord;
-  sha256Hash: string;
-  qrCodeDataUrl: string;
-  printableHtml: string;
-}
-
-export interface CertificateAiMetadata {
-  format?: string;
-  width?: number;
-  height?: number;
-  software_tags?: string[];
-  exif_tags?: Record<string, string>;
-  present_camera_headers?: string[];
-  editing_tools_detected?: string[];
-  missing_camera_headers?: boolean;
-  flags?: string[];
-  metadata_risk_score?: number;
-}
-
-export interface CertificateAiResult {
-  filename?: string;
-  file_hash_sha256?: string;
-  trust_score?: number;
-  ela_tamper_score?: number;
-  tamper_detected?: boolean;
-  is_pdf?: boolean;
-  page_count?: number;
-  previewBase64?: string | null;
-  ela_heatmap_base64?: string | null;
-  detected_hot_regions?: Array<{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    intensity?: number;
-    area_ratio?: number;
+export interface ProductSpecs {
+  modelType?: string;
+  sampleSerial?: string;
+  referenceNotes?: string;
+  hotspots?: Array<{
+    id: string;
+    label: string;
+    position: [number, number, number];
+    checkTip: string;
   }>;
-  metadata?: CertificateAiMetadata;
-  qr_codes?: Array<{ data: string; symbol_type?: string; detector?: string }>;
-  qr_payload?: string | null;
-  extracted_hash?: string | null;
-  extracted_cert_code?: string | null;
-  ocr_available?: boolean;
-  ocr_text?: string;
-  ocr_summary?: {
-    detected_cert_codes?: string[];
-    detected_hashes?: string[];
-    holder_name_hint?: string | null;
-    error?: string | null;
-  };
-  privacy_mask_applied?: boolean;
-  masked_preview_base64?: string | null;
-  pii_mask_details?: {
-    regions_masked_count?: number;
-    ocr_pii_detected?: boolean;
-    note?: string;
-  } | null;
-  findings?: string[];
-  risk_signals?: string[];
-  explanation_en?: string;
-  explanation_ta?: string;
+  [key: string]: unknown;
 }
 
-export interface VerifyCertificateResponse {
-  report: VerificationLogRecord;
-  matchedCertificate: CertificateRecord | null;
-  aiResult: CertificateAiResult;
-}
-
-export interface BulkCertificateResponse {
-  count: number;
-  results: VerifyCertificateResponse[];
-}
-
-export interface CreateProductRequest {
+export interface TrustedProductRecord {
+  id: string;
+  sku: string;
+  name: string;
   brand: string;
-  modelName: string;
   category: string;
-  serialNumber: string;
-  mrpInr: number;
-  modelType: string;
-  model3dUrl?: string | null;
-  hotspotsJson: ViewerHotspot[];
-  referenceNotes?: string | null;
+  serialPrefix: string;
+  qrSignature: string;
+  referenceImageUrl: string | null;
+  referenceHash: string;
+  mrp: number;
+  specs: ProductSpecs;
+  createdAt: string;
+}
+
+export interface TrustedCertificateRecord {
+  id: string;
+  certNumber: string;
+  qrHash: string;
+  holderName: string;
+  issuerName: string;
+  courseOrTitle: string;
+  issueDate: string;
+  expiryDate: string | null;
+  status: 'ACTIVE' | 'REVOKED' | 'EXPIRED' | string;
+  sha256Hash: string;
+  createdAt: string;
 }
 
 export interface DigitalPassportRecord {
   id: string;
   passportHash: string;
-  verificationLogId: string;
-  productName: string;
-  serialNumber: string;
-  ownerName: string;
-  issuedAt: string;
-  isActive: boolean;
-  verificationLog?: VerificationLogRecord;
+  reportId: string;
+  itemName: string;
+  brandOrIssuer: string;
+  trustScore: number;
+  verifiedAt: string;
+  report?: VerificationLogRecord;
 }
 
-export interface VerificationLogDetail extends VerificationLogRecord {
+export interface VerificationLogRecord {
+  id: string;
+  type: VerificationType;
+  inputName: string;
+  inputHash: string;
+  trustScore: number;
+  status: VerificationStatus;
+  tamperScore: number;
+  qrValid: boolean | null;
+  matchedRecordId: string | null;
+  findings: FindingItem[];
+  reasons: string[];
+  suggestions: string[];
+  explanationEn: string;
+  explanationTa: string;
+  elaHeatmapBase64: string | null;
+  previewBase64: string | null;
+  metadataJson: Record<string, unknown> | null;
+  createdAt: string;
   passports?: DigitalPassportRecord[];
 }
 
-export interface CreatePassportRequest {
-  verificationLogId: string;
-  productName: string;
-  serialNumber: string;
-  ownerName: string;
+export interface VerifyProductResponse {
+  scanId: string;
+  report: VerificationLogRecord;
+  matchedProduct: TrustedProductRecord | null;
+  passport: DigitalPassportRecord | null;
+  aiResult: {
+    cvScore: number;
+    tamperScore: number;
+    qrPayload: string | null;
+    exifFlags: string[];
+    editingToolsDetected: string[];
+    previewBase64: string | null;
+    elaHeatmapBase64: string | null;
+    metrics: Record<string, unknown>;
+    aiEngineMode: 'python' | 'fallback';
+  };
+}
+
+export interface VerifyCertificateResponse {
+  scanId: string;
+  report: VerificationLogRecord;
+  matchedCertificate: TrustedCertificateRecord | null;
+  passport: DigitalPassportRecord | null;
+  aiResult: {
+    trustScore: number;
+    elaScore: number;
+    tamperDetected: boolean;
+    extractedText: string;
+    qrPayload: string | null;
+    metadataFlags: string[];
+    editingToolsDetected: string[];
+    previewBase64: string | null;
+    maskedPreviewBase64: string | null;
+    elaHeatmapBase64: string | null;
+    aiEngineMode: 'python' | 'fallback';
+  };
+}
+
+export interface VerifyQrSerialResponse {
+  scanId: string;
+  report: VerificationLogRecord;
+  matchedProduct: TrustedProductRecord | null;
+  matchedCertificate: TrustedCertificateRecord | null;
+  passport: DigitalPassportRecord | null;
 }
 
 export interface PassportResponse {
@@ -258,21 +200,28 @@ export interface PassportResponse {
 export interface ApiDiagnosticError {
   message: string;
   code?: string;
-  hint?: string;
-  targetUrl?: string;
   statusCode?: number;
+}
+
+export interface LocalProgressCallback {
+  (event: {
+    scanId: string;
+    stageIndex: number;
+    totalStages: number;
+    stage: string;
+    status: 'in_progress' | 'completed';
+    progress: number;
+    message: string;
+    timestamp: string;
+  }): void;
 }
 
 export function extractApiError(error: unknown): ApiDiagnosticError {
   if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { error?: string; detail?: string; code?: string; hint?: string; targetUrl?: string }
-      | undefined;
+    const data = error.response?.data as { error?: string; detail?: string; code?: string } | undefined;
     return {
-      message: data?.detail ?? data?.error ?? error.message ?? 'Unable to complete verification.',
+      message: data?.detail ?? data?.error ?? error.message ?? 'Request failed.',
       code: data?.code ?? error.code,
-      hint: data?.hint,
-      targetUrl: data?.targetUrl,
       statusCode: error.response?.status,
     };
   }
@@ -281,179 +230,222 @@ export function extractApiError(error: unknown): ApiDiagnosticError {
   };
 }
 
-export async function checkServerHealth(): Promise<HealthResponse> {
-  return {
-    status: 'ok',
-    service: 'trustmark-local-engine',
-    timestamp: new Date().toISOString(),
-  };
-}
-
-export async function fetchProducts(): Promise<ProductRecord[]> {
+export async function fetchHealth(): Promise<HealthResponse> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.get<{ products: ProductRecord[]; count: number }>('/products');
-      return response.data.products;
-    },
-    localListProducts,
-  );
-}
-
-export async function verifyProductLink(payload: VerifyLinkRequest): Promise<VerifyLinkResponse> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.post<VerifyLinkResponse>('/verify/link', payload);
-      return response.data;
-    },
-    () => localVerifyLink(payload),
-  );
-}
-
-export async function verifyProductImage(formData: FormData): Promise<VerifyProductResponse> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.post<VerifyProductResponse>('/verify/product', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      return response.data;
-    },
-    () => localVerifyProductImage(formData),
-  );
-}
-
-export async function verifyModel3dFile(formData: FormData): Promise<VerifyModel3dResponse> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.post<VerifyModel3dResponse>('/verify/model3d', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      return response.data;
-    },
-    () => localVerifyModel3d(formData),
-  );
-}
-
-export async function createProduct(payload: CreateProductRequest): Promise<ProductRecord> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.post<{ product: ProductRecord }>('/products', payload);
-      return response.data.product;
+      const res = await remoteApi.get<HealthResponse>('/health', { timeout: 2500 });
+      return res.data;
     },
     async () => ({
-      id: `prod-${Date.now().toString(36)}`,
-      brand: payload.brand,
-      modelName: payload.modelName,
-      category: payload.category,
-      serialNumber: payload.serialNumber,
-      mrpInr: payload.mrpInr,
-      modelType: payload.modelType,
-      model3dUrl: payload.model3dUrl ?? null,
-      hotspotsJson: payload.hotspotsJson,
-      referenceNotes: payload.referenceNotes ?? null,
-      createdAt: new Date().toISOString(),
+      status: 'ok',
+      service: 'trustmark-local-browser-engine',
+      timestamp: new Date().toISOString(),
+      database: { connected: true },
+      aiEngine: {
+        reachable: true,
+        url: 'browser://canvas-ela',
+        status: 'local',
+      },
     }),
   );
 }
 
-export async function fetchCertificates(): Promise<CertificateRecord[]> {
+export async function fetchStats(): Promise<DashboardStats> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.get<{ certificates: CertificateRecord[]; count: number }>(
-        '/certificates',
-      );
-      return response.data.certificates;
+      const res = await remoteApi.get<DashboardStats>('/stats', { timeout: 3000 });
+      return res.data;
     },
-    localListCertificates,
+    getLocalStats,
   );
 }
 
-export async function issueCertificate(
-  payload: IssueCertificateRequest,
-): Promise<IssueCertificateResponse> {
-  const response = await remoteApi.post<IssueCertificateResponse>('/certificates/issue', payload);
-  return response.data;
+export async function fetchProducts(): Promise<TrustedProductRecord[]> {
+  return withRemoteFallback(
+    async () => {
+      const res = await remoteApi.get<{ products: TrustedProductRecord[]; count: number }>('/products', {
+        timeout: 3000,
+      });
+      return res.data.products;
+    },
+    async () => SEEDED_PRODUCTS,
+  );
+}
+
+export async function fetchCertificates(): Promise<TrustedCertificateRecord[]> {
+  return withRemoteFallback(
+    async () => {
+      const res = await remoteApi.get<{ certificates: TrustedCertificateRecord[]; count: number }>(
+        '/certificates',
+        { timeout: 3000 },
+      );
+      return res.data.certificates;
+    },
+    async () => SEEDED_CERTIFICATES,
+  );
+}
+
+export async function verifyProductImage(
+  formData: FormData,
+  onProgress?: LocalProgressCallback,
+): Promise<VerifyProductResponse> {
+  return withRemoteFallback(
+    async () => {
+      const res = await remoteApi.post<VerifyProductResponse>('/verify/product', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      // Mirror saved report into IndexedDB so /report/:id always loads fast & uniquely
+      await saveLocalReport(res.data.report);
+      if (res.data.passport) await saveLocalPassport(res.data.passport);
+      return res.data;
+    },
+    () => localVerifyProductImage(formData, onProgress),
+  );
 }
 
 export async function verifyCertificateFile(
   formData: FormData,
+  onProgress?: LocalProgressCallback,
 ): Promise<VerifyCertificateResponse> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.post<VerifyCertificateResponse>('/verify/certificate', formData, {
+      const res = await remoteApi.post<VerifyCertificateResponse>('/verify/certificate', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      return response.data;
+      // Mirror saved report into IndexedDB so /report/:id always resolves to exact report
+      await saveLocalReport(res.data.report);
+      if (res.data.passport) await saveLocalPassport(res.data.passport);
+      return res.data;
     },
-    () => localVerifyCertificate(formData),
+    () => localVerifyCertificate(formData, onProgress),
   );
 }
 
-export async function verifyCertificatesBulk(
-  formData: FormData,
-): Promise<BulkCertificateResponse> {
+export async function verifyQrSerial(payload: {
+  code: string;
+  type?: 'AUTO' | 'PRODUCT' | 'CERTIFICATE';
+  scanId?: string;
+  socketId?: string;
+}): Promise<VerifyQrSerialResponse> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.post<BulkCertificateResponse>(
-        '/verify/certificate-bulk',
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
+      const res = await remoteApi.post<VerifyQrSerialResponse>('/verify/qr-serial', payload);
+      await saveLocalReport(res.data.report);
+      if (res.data.passport) await saveLocalPassport(res.data.passport);
+      return res.data;
+    },
+    () => localVerifyQrSerial(payload),
+  );
+}
+
+export async function fetchReports(params?: {
+  type?: string;
+  search?: string;
+}): Promise<VerificationLogRecord[]> {
+  return withRemoteFallback(
+    async () => {
+      const res = await remoteApi.get<{ reports: VerificationLogRecord[]; count: number }>(
+        '/reports',
+        {
+          params: {
+            ...(params?.type && params.type !== 'ALL' ? { type: params.type } : {}),
+            ...(params?.search?.trim() ? { search: params.search.trim() } : {}),
+          },
+          timeout: 3500,
+        },
       );
-      return response.data;
+      return res.data.reports;
     },
-    () => localVerifyCertificatesBulk(formData),
+    () => listLocalReports(params),
   );
 }
 
-export async function fetchReports(): Promise<VerificationLogDetail[]> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.get<{ reports: VerificationLogDetail[]; count: number }>('/reports');
-      return response.data.reports;
-    },
-    localListReports,
-  );
-}
+export async function fetchReportById(id: string): Promise<VerificationLogRecord> {
+  const cleanId = id.trim();
+  // Always resolve exact local IndexedDB record first when available (zero stale reuse!)
+  const localHit = await getLocalReport(cleanId);
+  if (localHit && cleanId !== 'latest' && cleanId !== 'demo') {
+    return localHit;
+  }
 
-export async function fetchReportById(id: string): Promise<VerificationLogDetail> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.get<{ report: VerificationLogDetail }>(
-        `/reports/${encodeURIComponent(id)}`,
+  if (hasRemoteBackend()) {
+    try {
+      const res = await remoteApi.get<{ report: VerificationLogRecord }>(
+        `/reports/${encodeURIComponent(cleanId)}`,
+        { timeout: 3500 },
       );
-      return response.data.report;
-    },
-    () => localGetReport(id),
-  );
+      if (res.data.report) {
+        return res.data.report;
+      }
+    } catch {
+      // Fall through to IndexedDB
+    }
+  }
+
+  if (localHit) {
+    return localHit;
+  }
+  throw new Error(`Verification report "${cleanId}" not found.`);
+}
+
+export async function downloadReportPdfBlob(id: string): Promise<Blob> {
+  if (!hasRemoteBackend()) {
+    throw new Error('Use client-side jsPDF generator');
+  }
+  const res = await remoteApi.get<Blob>(`/reports/${encodeURIComponent(id)}/pdf`, {
+    responseType: 'blob',
+    timeout: 8000,
+  });
+  return res.data;
 }
 
 export async function fetchPassports(): Promise<DigitalPassportRecord[]> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.get<{ passports: DigitalPassportRecord[]; count: number }>(
-        '/passport',
+      const res = await remoteApi.get<{ passports: DigitalPassportRecord[]; count: number }>(
+        '/passports',
+        { timeout: 3000 },
       );
-      return response.data.passports;
+      return res.data.passports;
     },
-    localListPassports,
-  );
-}
-
-export async function createPassport(payload: CreatePassportRequest): Promise<PassportResponse> {
-  return withRemoteFallback(
-    async () => {
-      const response = await remoteApi.post<PassportResponse>('/passport/create', payload);
-      return response.data;
-    },
-    () => localCreatePassport(payload),
+    listLocalPassports,
   );
 }
 
 export async function fetchPassportByHash(hash: string): Promise<PassportResponse> {
+  const clean = hash.trim();
+  if (hasRemoteBackend()) {
+    try {
+      const res = await remoteApi.get<PassportResponse>(`/passport/${encodeURIComponent(clean)}`, {
+        timeout: 3000,
+      });
+      return res.data;
+    } catch {
+      // Fall back to IndexedDB
+    }
+  }
+  const local = await getLocalPassport(clean);
+  if (!local) {
+    throw new Error(`Digital passport "${clean}" not found.`);
+  }
+  return { passport: local, qrCodeDataUrl: '' };
+}
+
+export async function createPassport(payload: {
+  reportId: string;
+  itemName: string;
+  brandOrIssuer: string;
+  trustScore?: number;
+}): Promise<PassportResponse> {
   return withRemoteFallback(
     async () => {
-      const response = await remoteApi.get<PassportResponse>(`/passport/${encodeURIComponent(hash)}`);
-      return response.data;
+      const res = await remoteApi.post<PassportResponse>('/passport/create', payload);
+      await saveLocalPassport(res.data.passport);
+      return res.data;
     },
-    () => localGetPassport(hash),
+    async () => {
+      const passport = await localCreatePassport(payload);
+      return { passport, qrCodeDataUrl: '' };
+    },
   );
 }
