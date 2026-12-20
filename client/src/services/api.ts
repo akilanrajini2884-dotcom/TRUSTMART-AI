@@ -23,7 +23,9 @@ import {
   localVerifyCertificate,
   localVerifyProductImage,
   localVerifyQrSerial,
+  localVerifyWebsiteLink,
 } from '../lib/localEngine';
+import type { LinkAuditInput, LinkAuditResult } from '../lib/linkAuditor';
 
 export { API_BASE_URL, API_ORIGIN, WS_BASE_URL };
 export const api = remoteApi;
@@ -34,7 +36,13 @@ export type VerificationStatus =
   | 'HIGH_RISK'
   | 'UNABLE_TO_VERIFY';
 
-export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL';
+export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL' | 'LINK';
+
+export interface VerifyWebsiteLinkResponse {
+  report: VerificationLogRecord;
+  audit: LinkAuditResult;
+  passport: DigitalPassportRecord | null;
+}
 
 export type FindingStatus = 'pass' | 'warn' | 'fail';
 
@@ -285,40 +293,64 @@ export async function fetchCertificates(): Promise<TrustedCertificateRecord[]> {
   );
 }
 
+export async function verifyWebsiteLink(
+  payload: LinkAuditInput,
+): Promise<VerifyWebsiteLinkResponse> {
+  return withRemoteFallback(
+    async () => {
+      const res = await remoteApi.post<VerifyWebsiteLinkResponse>('/verify/link', payload);
+      await saveLocalReport(res.data.report);
+      return res.data;
+    },
+    () => localVerifyWebsiteLink(payload),
+  );
+}
+
 export async function verifyProductImage(
   formData: FormData,
   onProgress?: LocalProgressCallback,
 ): Promise<VerifyProductResponse> {
-  return withRemoteFallback(
-    async () => {
+  // Always compute real in-browser MobileNet + 3D/photo inspection first so zero static fallback
+  // overrides can ever occur when Python :8000 is offline!
+  const localResult = await localVerifyProductImage(formData, onProgress);
+
+  if (hasRemoteBackend()) {
+    try {
+      formData.append('clientReportJson', JSON.stringify(localResult.report));
       const res = await remoteApi.post<VerifyProductResponse>('/verify/product', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      // Mirror saved report into IndexedDB so /report/:id always loads fast & uniquely
       await saveLocalReport(res.data.report);
       if (res.data.passport) await saveLocalPassport(res.data.passport);
       return res.data;
-    },
-    () => localVerifyProductImage(formData, onProgress),
-  );
+    } catch {
+      return localResult;
+    }
+  }
+  return localResult;
 }
 
 export async function verifyCertificateFile(
   formData: FormData,
   onProgress?: LocalProgressCallback,
 ): Promise<VerifyCertificateResponse> {
-  return withRemoteFallback(
-    async () => {
+  // Always run strict in-browser Gatekeeper + OCR + 8x8 ELA first, then sync to /server if live
+  const localResult = await localVerifyCertificate(formData, onProgress);
+
+  if (hasRemoteBackend()) {
+    try {
+      formData.append('clientReportJson', JSON.stringify(localResult.report));
       const res = await remoteApi.post<VerifyCertificateResponse>('/verify/certificate', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      // Mirror saved report into IndexedDB so /report/:id always resolves to exact report
       await saveLocalReport(res.data.report);
       if (res.data.passport) await saveLocalPassport(res.data.passport);
       return res.data;
-    },
-    () => localVerifyCertificate(formData, onProgress),
-  );
+    } catch {
+      return localResult;
+    }
+  }
+  return localResult;
 }
 
 export async function verifyQrSerial(payload: {

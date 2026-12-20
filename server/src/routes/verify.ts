@@ -10,6 +10,7 @@ import {
   analyzeQrSerialWithAi,
 } from '../services/aiEngine';
 import { buildBilingualExplanation } from '../services/explanations';
+import { analyzeProductLink } from '../services/linkScanner';
 import { emitVerificationProgress } from '../sockets';
 import {
   clampScore,
@@ -144,6 +145,13 @@ verifyRouter.post(
           : 'Prepared file buffers for Computer Vision inspection.',
       );
 
+      // Zero-Override Hybrid Rule: if client already computed real MobileNet/3D/OCR/ELA JSON
+      // and Python AI Engine is offline, persist client analysis verbatim instead of static fallback!
+      const clientReportRaw =
+        typeof body.clientReportJson === 'string' && body.clientReportJson.trim()
+          ? (JSON.parse(body.clientReportJson) as Record<string, unknown>)
+          : null;
+
       // 3. AI Analysis
       emit(3, 'AI Analysis', 'in_progress', 46, 'Running OpenCV ORB/sharpness/ELA product forensics.');
       const aiResult = await analyzeProductWithAi(file, {
@@ -152,6 +160,54 @@ verifyRouter.post(
         referenceName: refProduct?.name,
         qrSignature: refProduct?.qrSignature,
       });
+
+      if (aiResult.aiEngineMode === 'fallback' && clientReportRaw) {
+        const crId =
+          typeof clientReportRaw.id === 'string' && clientReportRaw.id.trim()
+            ? clientReportRaw.id.trim()
+            : `prod-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const saved = await prisma.verificationLog.upsert({
+          where: { id: crId },
+          update: {},
+          create: {
+            id: crId,
+            type: 'PRODUCT',
+            inputName: String(clientReportRaw.inputName || file.originalname),
+            inputHash: String(clientReportRaw.inputHash || inputHash),
+            trustScore: Number(clientReportRaw.trustScore ?? 0),
+            status: String(clientReportRaw.status || 'UNABLE_TO_VERIFY'),
+            tamperScore: Number(clientReportRaw.tamperScore ?? 0),
+            qrValid: typeof clientReportRaw.qrValid === 'boolean' ? clientReportRaw.qrValid : null,
+            matchedRecordId:
+              typeof clientReportRaw.matchedRecordId === 'string'
+                ? clientReportRaw.matchedRecordId
+                : null,
+            findings: JSON.stringify(clientReportRaw.findings ?? []),
+            reasons: JSON.stringify(clientReportRaw.reasons ?? []),
+            suggestions: JSON.stringify(clientReportRaw.suggestions ?? []),
+            explanationEn: String(clientReportRaw.explanationEn || ''),
+            explanationTa: String(clientReportRaw.explanationTa || ''),
+            elaHeatmapBase64:
+              typeof clientReportRaw.elaHeatmapBase64 === 'string'
+                ? clientReportRaw.elaHeatmapBase64
+                : null,
+            previewBase64:
+              typeof clientReportRaw.previewBase64 === 'string'
+                ? clientReportRaw.previewBase64
+                : null,
+            metadataJson: JSON.stringify(clientReportRaw.metadataJson ?? {}),
+          },
+        });
+        emit(6, 'Verification Report', 'completed', 100, `Persisted client analysis ${saved.id}.`);
+        res.status(201).json({
+          scanId,
+          report: serializeVerificationLog({ ...saved, passports: [] }),
+          matchedProduct: refProduct ? serializeProduct(refProduct) : null,
+          passport: null,
+          aiResult: { ...aiResult, aiEngineMode: 'fallback' },
+        });
+        return;
+      }
       emit(
         3,
         'AI Analysis',
@@ -392,12 +448,65 @@ verifyRouter.post(
           : 'Document normalized for ELA & OCR forensics.',
       );
 
+      const clientReportRaw =
+        typeof body.clientReportJson === 'string' && body.clientReportJson.trim()
+          ? (JSON.parse(body.clientReportJson) as Record<string, unknown>)
+          : null;
+
       // 3. AI Analysis
       emit(3, 'AI Analysis', 'in_progress', 46, 'Running ELA heatmap, OCR & metadata analysis.');
       const aiResult = await analyzeCertificateWithAi(file, {
         maskPii,
         certNumber: certNumberInput,
       });
+
+      if (aiResult.aiEngineMode === 'fallback' && clientReportRaw) {
+        const crId =
+          typeof clientReportRaw.id === 'string' && clientReportRaw.id.trim()
+            ? clientReportRaw.id.trim()
+            : `cert-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const saved = await prisma.verificationLog.upsert({
+          where: { id: crId },
+          update: {},
+          create: {
+            id: crId,
+            type: 'CERTIFICATE',
+            inputName: String(clientReportRaw.inputName || file.originalname),
+            inputHash: String(clientReportRaw.inputHash || inputHash),
+            trustScore: Number(clientReportRaw.trustScore ?? 0),
+            status: String(clientReportRaw.status || 'UNABLE_TO_VERIFY'),
+            tamperScore: Number(clientReportRaw.tamperScore ?? 0),
+            qrValid: typeof clientReportRaw.qrValid === 'boolean' ? clientReportRaw.qrValid : null,
+            matchedRecordId:
+              typeof clientReportRaw.matchedRecordId === 'string'
+                ? clientReportRaw.matchedRecordId
+                : null,
+            findings: JSON.stringify(clientReportRaw.findings ?? []),
+            reasons: JSON.stringify(clientReportRaw.reasons ?? []),
+            suggestions: JSON.stringify(clientReportRaw.suggestions ?? []),
+            explanationEn: String(clientReportRaw.explanationEn || ''),
+            explanationTa: String(clientReportRaw.explanationTa || ''),
+            elaHeatmapBase64:
+              typeof clientReportRaw.elaHeatmapBase64 === 'string'
+                ? clientReportRaw.elaHeatmapBase64
+                : null,
+            previewBase64:
+              typeof clientReportRaw.previewBase64 === 'string'
+                ? clientReportRaw.previewBase64
+                : null,
+            metadataJson: JSON.stringify(clientReportRaw.metadataJson ?? {}),
+          },
+        });
+        emit(6, 'Verification Report', 'completed', 100, `Persisted client analysis ${saved.id}.`);
+        res.status(201).json({
+          scanId,
+          report: serializeVerificationLog({ ...saved, passports: [] }),
+          matchedCertificate: null,
+          passport: null,
+          aiResult: { ...aiResult, aiEngineMode: 'fallback' },
+        });
+        return;
+      }
       emit(
         3,
         'AI Analysis',
@@ -478,7 +587,7 @@ verifyRouter.post(
           status: 'warn',
           detail: 'No certificate number or QR hash could be extracted for direct registry matching.',
         });
-        score = Math.min(score, 68);
+        score = Math.min(score, 44);
       }
 
       if (aiResult.tamperDetected) {
@@ -800,6 +909,86 @@ verifyRouter.post('/qr-serial', async (req: Request, res: Response, next: NextFu
       passport: passport ? serializePassport(passport) : null,
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/verify/link — Deterministic URL & MRP Price Auditor
+verifyRouter.post('/link', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = req.body as Record<string, unknown>;
+    const rawUrl = typeof body.url === 'string' ? body.url.trim() : '';
+    const listedPrice =
+      typeof body.listedPrice === 'number'
+        ? body.listedPrice
+        : typeof body.listedPriceInr === 'number'
+          ? body.listedPriceInr
+          : undefined;
+    const mrp =
+      typeof body.mrp === 'number'
+        ? body.mrp
+        : typeof body.mrpInr === 'number'
+          ? body.mrpInr
+          : undefined;
+
+    const audit = analyzeProductLink({
+      url: rawUrl,
+      listedPriceInr: listedPrice,
+      mrpInr: mrp,
+      sellerName: typeof body.sellerName === 'string' ? body.sellerName : undefined,
+    });
+
+    const reportId = `link-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const explanations = buildBilingualExplanation({
+      type: 'LINK',
+      status: audit.status,
+      trustScore: audit.trustScore,
+      subject: audit.hostname,
+      findings: audit.findings,
+      reasons: audit.reasons,
+      suggestions: audit.suggestions,
+    });
+
+    const log = await prisma.verificationLog.create({
+      data: {
+        id: reportId,
+        type: 'LINK',
+        inputName: `${audit.apexDomain} — ${audit.normalizedUrl.slice(0, 64)}`,
+        inputHash: sha256(`${audit.normalizedUrl}|${listedPrice ?? ''}|${mrp ?? ''}`),
+        trustScore: audit.trustScore,
+        status: audit.status,
+        tamperScore: audit.status === 'HIGH_RISK' ? 75 : audit.status === 'SUSPICIOUS' ? 35 : 5,
+        qrValid: null,
+        matchedRecordId: null,
+        findings: JSON.stringify(audit.findings),
+        reasons: JSON.stringify(audit.reasons),
+        suggestions: JSON.stringify(audit.suggestions),
+        explanationEn: explanations.explanationEn,
+        explanationTa: explanations.explanationTa,
+        metadataJson: JSON.stringify({
+          normalizedUrl: audit.normalizedUrl,
+          hostname: audit.hostname,
+          apexDomain: audit.apexDomain,
+          isHttps: audit.isHttps,
+          isOfficialDomain: audit.isOfficialDomain,
+          discountPct: audit.discountPercent,
+          listedPrice: listedPrice ?? null,
+          mrp: mrp ?? null,
+          rules: audit.rules,
+        }),
+      },
+    });
+
+    res.status(201).json({
+      report: serializeVerificationLog({ ...log, passports: [] }),
+      audit,
+      passport: null,
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.message.includes('URL') || error.message.includes('domain'))) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
     next(error);
   }
 });

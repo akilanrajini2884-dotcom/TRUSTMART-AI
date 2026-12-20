@@ -142,8 +142,8 @@ function buildFallbackProductAnalysis(
   const exifFlags: string[] = [];
   const findings: FindingItem[] = [];
 
-  let cvScore = file.size >= 25_000 ? 74 : file.size >= 5_000 ? 60 : 42;
-  let tamperScore = editingTools.length > 0 ? 62 : 18;
+  let cvScore = 0;
+  let tamperScore = editingTools.length > 0 ? 55 : 0;
 
   if (file.size < 5_000) {
     exifFlags.push('Very small file size (<5 KB); image may be heavily compressed or unreadable.');
@@ -163,16 +163,15 @@ function buildFallbackProductAnalysis(
   if (editingTools.length > 0) {
     exifFlags.push(`Editing software trace in metadata: ${editingTools.join(', ')}.`);
     findings.push({
-      label: 'Metadata Forensics (Node Fallback)',
+      label: 'Metadata Forensics',
       status: 'fail',
       detail: `Editing software detected in file headers: ${editingTools.join(', ')}.`,
     });
-    cvScore -= 28;
   } else {
     findings.push({
-      label: 'Metadata Forensics (Node Fallback)',
-      status: 'pass',
-      detail: 'No editing software signatures detected in raw file headers.',
+      label: 'Metadata Forensics',
+      status: 'warn',
+      detail: 'No editing software signatures found; full CV analysis requires Python AI Engine or browser classifier.',
     });
   }
 
@@ -219,8 +218,8 @@ function buildFallbackCertificateAnalysis(
 
   const metadataFlags: string[] = [];
   const findings: FindingItem[] = [];
-  let elaScore = 16;
-  let trustScore = 72;
+  let elaScore = 0;
+  let trustScore = 0;
 
   if (editingTools.length > 0) {
     metadataFlags.push(`Editing tool signature(s): ${editingTools.join(', ')}.`);
@@ -229,13 +228,13 @@ function buildFallbackCertificateAnalysis(
       status: 'fail',
       detail: `File headers contain editing tool trace(s): ${editingTools.join(', ')}.`,
     });
-    elaScore = 68;
-    trustScore = 30;
+    elaScore = 55;
+    trustScore = 25;
   } else {
     findings.push({
       label: 'Editing Software Metadata',
-      status: 'pass',
-      detail: 'No Photoshop, Canva, or PDF editor traces found in raw file headers.',
+      status: 'warn',
+      detail: 'No editing tool signatures in raw headers; awaiting full OCR/ELA check.',
     });
   }
 
@@ -420,7 +419,7 @@ export async function analyzeProductWithAi(
 
     const data = (await response.json()) as Record<string, unknown>;
     return {
-      cvScore: Number(data.cvScore ?? data.trust_score ?? 65),
+      cvScore: Number(data.cvScore ?? data.trust_score ?? 0),
       tamperScore: Number(data.tamperScore ?? data.ela_tamper_score ?? 0),
       qrPayload: typeof data.qrPayload === 'string' ? data.qrPayload : null,
       detectedSerial:
@@ -482,7 +481,7 @@ export async function analyzeCertificateWithAi(
 
     const data = (await response.json()) as Record<string, unknown>;
     return {
-      trustScore: Number(data.trust_score ?? 60),
+      trustScore: Number(data.trust_score ?? 0),
       elaScore: Number(data.elaScore ?? data.ela_tamper_score ?? 0),
       tamperDetected: Boolean(data.tamperDetected ?? data.tamper_detected),
       extractedText: typeof data.extractedText === 'string' ? data.extractedText : '',

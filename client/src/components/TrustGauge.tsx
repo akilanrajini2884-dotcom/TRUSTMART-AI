@@ -84,19 +84,19 @@ export function TrustGauge({
     return () => cancelAnimationFrame(rafId);
   }, [clampedTarget]);
 
-  const effectiveStatus: VerificationStatus =
-    status === 'UNABLE_TO_VERIFY'
-      ? status
-      : clampedTarget >= 80 && status === 'VERIFIED'
-        ? 'VERIFIED'
-        : status;
+  const isUnable = status === 'UNABLE_TO_VERIFY';
+  const effectiveStatus: VerificationStatus = isUnable
+    ? status
+    : clampedTarget >= 80 && status === 'VERIFIED'
+      ? 'VERIFIED'
+      : status;
   const meta = getOfficialStatusMeta(effectiveStatus);
   const StatusIcon = meta.icon;
 
   const radius = 80;
   const strokeWidth = 16;
   const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - animatedValue / 100);
+  const dashOffset = isUnable ? circumference : circumference * (1 - animatedValue / 100);
 
   return (
     <div className="flex flex-col items-center">
@@ -105,7 +105,11 @@ export function TrustGauge({
           viewBox="0 0 200 200"
           className="h-full w-full -rotate-90 overflow-visible"
           role="img"
-          aria-label={`Trust score ${clampedTarget} percent — ${meta.label}`}
+          aria-label={
+            isUnable
+              ? 'Trust score N/A — Unable to Verify'
+              : `Trust score ${clampedTarget} percent — ${meta.label}`
+          }
         >
           {/* Background Track */}
           <circle
@@ -146,14 +150,20 @@ export function TrustGauge({
           />
         </svg>
 
-        {/* Centered Bold Obsidian Numeric Score */}
+        {/* Centered Bold Obsidian Numeric Score or Cool Slate N/A */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <div className="flex items-baseline gap-0.5 font-display text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-            <span>{animatedValue}</span>
-            <span className={`text-xl font-bold ${meta.textClass}`}>%</span>
-          </div>
+          {isUnable ? (
+            <div className="font-display text-4xl font-extrabold tracking-tight text-[#64748B] dark:text-[#94A3B8]">
+              N/A
+            </div>
+          ) : (
+            <div className="flex items-baseline gap-0.5 font-display text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+              <span>{animatedValue}</span>
+              <span className={`text-xl font-bold ${meta.textClass}`}>%</span>
+            </div>
+          )}
           <span className="mt-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
-            {subtitle}
+            {isUnable ? 'Not Verified' : subtitle}
           </span>
         </div>
       </div>

@@ -61,6 +61,8 @@ export function CertVerify() {
   const acceptFile = (incoming: File | null) => {
     setError(null);
     setResult(null);
+    setProgress(0);
+    setSteps(createInitialPipeline());
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     if (!incoming) {
       setFile(null);
@@ -352,22 +354,25 @@ export function CertVerify() {
                 />
                 <div className="flex-1 space-y-2 text-center sm:text-left">
                   <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-                    <span className="cobalt-pill py-0.5 font-mono text-[10px]">
-                      ELA Tamper: {Math.round(result.aiResult.elaScore)}/100
-                    </span>
-                    {typeof result.report.metadataJson?.dimensions === 'string' && (
+                    {result.report.status === 'UNABLE_TO_VERIFY' ? (
+                      <span className="rounded-full border border-slate-300 bg-slate-100 px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[#64748B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        N/A — NOT A CERTIFICATE
+                      </span>
+                    ) : (
+                      <span className="cobalt-pill py-0.5 font-mono text-[10px]">
+                        ELA Tamper: {Math.round(result.aiResult.elaScore)}/100
+                      </span>
+                    )}
+                    {typeof result.report.metadataJson?.darkPixelPct === 'number' && (
                       <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
-                        {String(result.report.metadataJson.dimensions)}
+                        Dark: {String(result.report.metadataJson.darkPixelPct)}% · Light: {String(result.report.metadataJson.lightPaperPct ?? 0)}%
                       </span>
                     )}
-                    {typeof result.report.metadataJson?.hotspotBlocks === 'number' && (
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
-                        Hotspots: {String(result.report.metadataJson.hotspotBlocks)} ({String(result.report.metadataJson.hotspotPct ?? 0)}%)
+                    {typeof result.report.metadataJson?.ocrWords === 'number' && (
+                      <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
+                        OCR Words: {String(result.report.metadataJson.ocrWords)}
                       </span>
                     )}
-                    <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
-                      Engine: {result.aiResult.aiEngineMode === 'python' ? 'PyMuPDF + OpenCV' : 'Browser Canvas ELA'}
-                    </span>
                   </div>
                   <h2 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                     {result.report.inputName}

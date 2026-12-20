@@ -1,4 +1,4 @@
-export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL';
+export type VerificationType = 'PRODUCT' | 'CERTIFICATE' | 'QR_SERIAL' | 'LINK';
 
 export type VerificationStatus =
   | 'VERIFIED'

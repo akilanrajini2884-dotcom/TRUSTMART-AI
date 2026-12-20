@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FileCheck2,
   FileSearch,
+  Link2,
   Loader2,
   QrCode,
   RefreshCw,
@@ -48,6 +49,13 @@ function getTypeMeta(type: VerificationType) {
         icon: FileSearch,
         classes:
           'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/15 dark:text-[#22D3EE]',
+      };
+    case 'LINK':
+      return {
+        label: 'LINK',
+        icon: Link2,
+        classes:
+          'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300',
       };
     case 'QR_SERIAL':
     default:
@@ -159,7 +167,7 @@ export function ReportsPage() {
       {/* Filters & Search */}
       <div className="saas-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5 rounded-full bg-slate-100/90 p-1 dark:bg-[#070B14]">
-          {(['ALL', 'PRODUCT', 'CERTIFICATE', 'QR_SERIAL'] as const).map((tab) => (
+          {(['ALL', 'PRODUCT', 'CERTIFICATE', 'QR_SERIAL', 'LINK'] as const).map((tab) => (
             <button
               key={tab}
               type="button"

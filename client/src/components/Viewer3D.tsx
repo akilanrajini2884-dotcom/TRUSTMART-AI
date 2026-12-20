@@ -48,14 +48,23 @@ export interface ExtractedModelStats {
   vertices: number;
   triangles: number;
   meshes: number;
+  materialCount: number;
+  meshNames: string[];
   textures: number;
+  hasTextures: boolean;
   hasNormals: boolean;
+  hasUVs: boolean;
   boundingBox: {
     width: number;
     height: number;
     depth: number;
   };
   dimensionsLabel: string;
+}
+
+export interface ModelSnapshotPayload {
+  snapshotDataUrl: string;
+  meshStats: ExtractedModelStats;
 }
 
 export interface ViewerHotspot {
@@ -75,6 +84,8 @@ export interface Viewer3DProps {
   customFileFormat?: CustomModelFormat | null;
   /** Callback fired automatically once a custom 3D model loads with extracted geometry stats. */
   onModelStats?: (stats: ExtractedModelStats) => void;
+  /** Callback fired ~250ms after render with a real PNG WebGL snapshot + meshStats. */
+  onSnapshot?: (payload: ModelSnapshotPayload) => void;
   /** Callback fired if a custom 3D model fails to parse/load. */
   onModelError?: (message: string) => void;
   /** Optional authenticity hotspot pins (matches ProductCatalog.hotspotsJson). */
@@ -1310,7 +1321,10 @@ function extractGeometryStatsFromObject(
   let triangles = 0;
   let meshes = 0;
   let meshesWithNormals = 0;
+  let meshesWithUvs = 0;
   const textureUuids = new Set<string>();
+  const materialUuids = new Set<string>();
+  const meshNames: string[] = [];
 
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
@@ -1320,6 +1334,9 @@ function extractGeometryStatsFromObject(
     if (!(obj as THREE.Mesh).isMesh) return;
     const mesh = obj as THREE.Mesh;
     meshes += 1;
+    if (mesh.name && meshNames.length < 8 && !meshNames.includes(mesh.name)) {
+      meshNames.push(mesh.name.slice(0, 48));
+    }
     const geo = mesh.geometry;
     if (geo) {
       const pos = geo.getAttribute('position');
@@ -1332,11 +1349,16 @@ function extractGeometryStatsFromObject(
       if (normal && normal.count > 0) {
         meshesWithNormals += 1;
       }
+      const uv = geo.getAttribute('uv');
+      if (uv && uv.count > 0) {
+        meshesWithUvs += 1;
+      }
     }
 
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of materials) {
       if (!mat) continue;
+      if (mat.uuid) materialUuids.add(mat.uuid);
       const m = mat as unknown as Record<string, unknown>;
       for (const texKey of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
         const tex = m[texKey];
@@ -1358,8 +1380,12 @@ function extractGeometryStatsFromObject(
     vertices,
     triangles,
     meshes,
+    materialCount: materialUuids.size,
+    meshNames,
     textures: textureUuids.size,
+    hasTextures: textureUuids.size > 0,
     hasNormals,
+    hasUVs: meshes > 0 && meshesWithUvs > 0,
     boundingBox: { width, height, depth },
     dimensionsLabel: `${width.toFixed(2)} × ${height.toFixed(2)} × ${depth.toFixed(2)} units`,
   };
@@ -1838,6 +1864,7 @@ export function Viewer3D({
   model3dUrl,
   customFileFormat = null,
   onModelStats,
+  onSnapshot,
   onModelError,
   hotspots,
   selectedHotspotId,
@@ -1853,6 +1880,46 @@ export function Viewer3D({
   compact = false,
 }: Viewer3DProps) {
   const { settings } = useSettings();
+  const webglCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const latestCustomStatsRef = useRef<ExtractedModelStats | null>(null);
+  const snapshotTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (snapshotTimerRef.current !== null) {
+        window.clearTimeout(snapshotTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCustomModelStats = useCallback(
+    (stats: ExtractedModelStats) => {
+      latestCustomStatsRef.current = stats;
+      onModelStats?.(stats);
+      if (!onSnapshot) return;
+      if (snapshotTimerRef.current !== null) {
+        window.clearTimeout(snapshotTimerRef.current);
+      }
+      requestAnimationFrame(() => {
+        snapshotTimerRef.current = window.setTimeout(() => {
+          const canvas = webglCanvasRef.current;
+          if (!canvas || !latestCustomStatsRef.current) return;
+          try {
+            const snapshotDataUrl = canvas.toDataURL('image/png');
+            if (snapshotDataUrl.startsWith('data:image/png;base64,')) {
+              onSnapshot({
+                snapshotDataUrl,
+                meshStats: latestCustomStatsRef.current,
+              });
+            }
+          } catch {
+            // Ignore tainted canvas errors gracefully
+          }
+        }, 250);
+      });
+    },
+    [onModelStats, onSnapshot],
+  );
   const normalizedType = normalizeModelType(modelType);
   const resolvedHotspots = useMemo(
     () => (hotspots && hotspots.length > 0 ? hotspots : DEFAULT_HOTSPOTS[normalizedType]),
@@ -2071,9 +2138,15 @@ export function Viewer3D({
           shadows
           dpr={[1, 2]}
           camera={{ position: DEFAULT_CAMERA[normalizedType], fov: 38, near: 0.1, far: 100 }}
-          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          gl={{
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance',
+            preserveDrawingBuffer: true,
+          }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
+            webglCanvasRef.current = canvas;
             canvas.addEventListener('webglcontextlost', (event) => {
               event.preventDefault();
               setContextLost(true);
@@ -2153,7 +2226,7 @@ export function Viewer3D({
               format={customFileFormat}
               wireframe={wireframe}
               exploded={exploded}
-              onStats={onModelStats}
+              onStats={handleCustomModelStats}
               onError={onModelError}
               onLoaded={handleGlbLoaded}
             />

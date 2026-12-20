@@ -16,7 +16,15 @@ import {
   Upload,
   Zap,
 } from 'lucide-react';
-import { fetchHealth, fetchStats, type DashboardStats, type HealthResponse } from '../services/api';
+import {
+  extractApiError,
+  fetchStats,
+  verifyWebsiteLink,
+  type DashboardStats,
+  type VerifyWebsiteLinkResponse,
+} from '../services/api';
+import { TrustGauge } from '../components/TrustGauge';
+import { useSettings } from '../context/SettingsContext';
 
 const WORKFLOW_STEPS = [
   { step: '01', title: 'Upload', desc: 'Photo, PDF, or QR/Serial ID', icon: Upload },
@@ -85,7 +93,13 @@ export function Home() {
     totalCertificates: 0,
     totalPassports: 0,
   });
-  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const { settings } = useSettings();
+  const [url, setUrl] = useState('');
+  const [listedPrice, setListedPrice] = useState('');
+  const [mrp, setMrp] = useState('');
+  const [scanningLink, setScanningLink] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [linkResult, setLinkResult] = useState<VerifyWebsiteLinkResponse | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -95,13 +109,6 @@ export function Home() {
           if (active) setStats(data);
         })
         .catch(() => {});
-      fetchHealth()
-        .then((data) => {
-          if (active) setHealth(data);
-        })
-        .catch(() => {
-          if (active) setHealth(null);
-        });
     };
     load();
     window.addEventListener('trustmark-db-updated', load);
@@ -110,6 +117,26 @@ export function Home() {
       window.removeEventListener('trustmark-db-updated', load);
     };
   }, []);
+
+  const handleLinkScan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLinkError(null);
+    setLinkResult(null);
+    setScanningLink(true);
+    try {
+      const res = await verifyWebsiteLink({
+        url: url.trim(),
+        listedPrice: listedPrice.trim() ? Number(listedPrice) : undefined,
+        mrp: mrp.trim() ? Number(mrp) : undefined,
+      });
+      setLinkResult(res);
+      window.dispatchEvent(new CustomEvent('trustmark-db-updated'));
+    } catch (err) {
+      setLinkError(extractApiError(err).message);
+    } finally {
+      setScanningLink(false);
+    }
+  };
 
   return (
     <div className="space-y-12 pb-10">
@@ -125,23 +152,6 @@ export function Home() {
                 <Zap className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
                 <span>AI-Powered Digital Trust Platform</span>
               </span>
-              {health && (
-                <span
-                  className={[
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] font-bold',
-                    health.aiEngine.reachable
-                      ? 'status-verified'
-                      : 'status-suspicious',
-                  ].join(' ')}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      health.aiEngine.reachable ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
-                    }`}
-                  />
-                  {health.aiEngine.reachable ? 'API + AI Online' : 'API Online (Fallback CV)'}
-                </span>
-              )}
             </div>
 
             <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-5xl lg:text-[54px]">
@@ -235,6 +245,132 @@ export function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* PRE-PURCHASE WEBSITE LINK & PRICE SCANNER */}
+      <section className="saas-card space-y-5 p-6 sm:p-8">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              Deterministic URL + Price Auditor
+            </span>
+            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+              Pre-Purchase Website Link Scanner
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            {[
+              { label: 'Official Amazon', u: 'https://www.amazon.in/dp/B0CHWRXH8B', lp: '21900', m: '24900' },
+              { label: 'Scam .xyz', u: 'http://amazon-airpods-loot.xyz/buy', lp: '999', m: '24900' },
+              { label: 'Instagram Seller', u: 'https://instagram.com/sneaker-hub-99', lp: '1499', m: '9999' },
+              { label: 'Unknown Store', u: 'https://unknownshop.com/product/watch', lp: '', m: '' },
+            ].map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => {
+                  setUrl(sample.u);
+                  setListedPrice(sample.lp);
+                  setMrp(sample.m);
+                  setLinkError(null);
+                  setLinkResult(null);
+                }}
+                className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[#475569] transition hover:border-[#2563EB] hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]"
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form onSubmit={(e) => void handleLinkScan(e)} className="grid grid-cols-1 gap-3 md:grid-cols-12">
+          <input
+            type="text"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="Paste shopping URL (e.g., https://www.amazon.in/dp/B0CHWRXH8B)"
+            className="saas-input text-xs md:col-span-6"
+          />
+          <input
+            type="number"
+            min="0"
+            value={listedPrice}
+            onChange={(e) => setListedPrice(e.target.value)}
+            placeholder="Listed Price (₹)"
+            className="saas-input text-xs md:col-span-2"
+          />
+          <input
+            type="number"
+            min="0"
+            value={mrp}
+            onChange={(e) => setMrp(e.target.value)}
+            placeholder="MRP (₹)"
+            className="saas-input text-xs md:col-span-2"
+          />
+          <button
+            type="submit"
+            disabled={scanningLink}
+            className="saas-btn-cobalt py-2.5 text-xs md:col-span-2"
+          >
+            {scanningLink ? 'Auditing…' : 'Scan Link'}
+          </button>
+        </form>
+
+        {linkError && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+            {linkError}
+          </div>
+        )}
+
+        {linkResult && (
+          <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1E293B] dark:bg-[#070B14] md:grid-cols-12">
+            <div className="flex justify-center md:col-span-3">
+              <TrustGauge
+                score={linkResult.report.trustScore}
+                status={linkResult.report.status}
+                size={150}
+                subtitle="URL Score"
+              />
+            </div>
+            <div className="space-y-2 md:col-span-9">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {linkResult.audit.hostname}
+                </h3>
+                <Link
+                  to={`/report/${linkResult.report.id}`}
+                  className="text-xs font-bold text-[#2563EB] hover:underline dark:text-[#22D3EE]"
+                >
+                  Open Full Report →
+                </Link>
+              </div>
+              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                {settings.defaultLanguage === 'ta'
+                  ? linkResult.report.explanationTa
+                  : linkResult.report.explanationEn}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {linkResult.audit.rules.map((r, i) => (
+                  <span
+                    key={i}
+                    className={[
+                      'rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold',
+                      r.rule === 'Baseline Unknown Domain Score'
+                        ? 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        : r.impact > 0
+                          ? 'status-verified'
+                          : r.impact <= -24
+                            ? 'status-high-risk'
+                            : 'status-suspicious',
+                    ].join(' ')}
+                  >
+                    {r.rule}: {r.impact > 0 ? `+${r.impact}` : r.impact}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* INTERACTIVE 6-STEP SYSTEM WORKFLOW */}

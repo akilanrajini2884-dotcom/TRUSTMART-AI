@@ -348,6 +348,22 @@ export function ReportPage() {
         </div>
       </div>
 
+      {/* Captured Photo / 3D WebGL Snapshot Preview (when no ELA heatmap is shown) */}
+      {originalPreview && !report.elaHeatmapBase64 && (
+        <div className="saas-card space-y-2 p-6">
+          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+            {report.metadataJson?.sourceKind === 'MODEL_3D'
+              ? 'Captured 3D WebGL Snapshot'
+              : 'Submitted Image Preview'}
+          </h2>
+          <img
+            src={originalPreview}
+            alt={report.inputName}
+            className="mx-auto max-h-80 rounded-2xl border border-[#E2E8F0] bg-[#0B1220] object-contain dark:border-[#1E293B]"
+          />
+        </div>
+      )}
+
       {/* ELA Heatmap Comparison (when available) */}
       {originalPreview && report.elaHeatmapBase64 && (
         <div className="saas-card p-6">

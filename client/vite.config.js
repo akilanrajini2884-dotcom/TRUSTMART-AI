@@ -65,10 +65,25 @@ export default defineConfig({
     build: {
         rollupOptions: {
             output: {
-                manualChunks: {
-                    'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-                    'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
-                    'icons-vendor': ['lucide-react'],
+                manualChunks: function (id) {
+                    if (id.includes('node_modules/@tensorflow') || id.includes('node_modules/@tensorflow-models')) {
+                        return 'tf-vision-vendor';
+                    }
+                    if (id.includes('node_modules/tesseract.js')) {
+                        return 'tesseract-vendor';
+                    }
+                    if (id.includes('node_modules/three') ||
+                        id.includes('node_modules/@react-three')) {
+                        return 'three-vendor';
+                    }
+                    if (id.includes('node_modules/react/') ||
+                        id.includes('node_modules/react-dom/') ||
+                        id.includes('node_modules/react-router-dom/')) {
+                        return 'react-vendor';
+                    }
+                    if (id.includes('node_modules/lucide-react')) {
+                        return 'icons-vendor';
+                    }
                 },
             },
         },
