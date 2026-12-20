@@ -25,8 +25,8 @@ export default defineConfig({
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'portrait-primary',
-        theme_color: '#2563EB',
-        background_color: '#F8FAFC',
+        theme_color: '#A3E635',
+        background_color: '#F9FAFB',
         icons: [
           {
             src: '/pwa-192x192.png',

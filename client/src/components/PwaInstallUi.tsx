@@ -138,13 +138,13 @@ export function PwaInstallUi() {
       {/* Compact Dismissible Floating "Install App" Chip (Mobile Only) */}
       {!isPwaInstalled && !chipDismissed && (
         <div
-          className="fixed left-4 z-40 flex items-center gap-1 rounded-full border border-blue-200 bg-white/95 p-1 pr-1.5 shadow-lg shadow-slate-900/15 backdrop-blur-xl dark:border-blue-500/40 dark:bg-[#0F172A]/95 md:hidden"
+          className="fixed left-4 z-40 flex items-center gap-1 rounded-full border border-[#D9F99D] bg-white/95 p-1 pr-1.5 shadow-lg shadow-slate-900/15 backdrop-blur-xl dark:border-[#A3E635]/40 dark:bg-[#131A22]/95 md:hidden"
           style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
         >
           <button
             type="button"
             onClick={() => void handleChipInstall()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] px-3 py-1.5 text-[11px] font-bold text-white shadow-sm active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#C4F936] to-[#A3E635] px-3 py-1.5 text-[11px] font-bold text-[#111827] shadow-sm active:scale-95"
           >
             {canInstallPwa ? (
               <Download className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ export function PwaInstallUi() {
             type="button"
             onClick={handleChipDismiss}
             aria-label="Dismiss install app prompt"
-            className="flex h-6 w-6 items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1E293B]"
+            className="flex h-6 w-6 items-center justify-center rounded-full text-[#64748B] hover:bg-slate-100 hover:text-[#1E293B] dark:text-[#94A3B8] dark:hover:bg-[#1E293B]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -168,7 +168,7 @@ export function PwaInstallUi() {
       {installToast && (
         <div
           role="status"
-          className="fixed left-1/2 top-20 z-[80] flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 shadow-lg dark:border-emerald-500/40 dark:bg-[#0F172A] dark:text-emerald-300"
+          className="fixed left-1/2 top-20 z-[80] flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 shadow-lg dark:border-emerald-500/40 dark:bg-[#131A22] dark:text-emerald-300"
         >
           <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
           <span>{installToast}</span>
@@ -198,7 +198,7 @@ export function PwaInstallUi() {
                 <div>
                   <h3
                     id="pwa-guide-title"
-                    className="font-display text-base font-extrabold text-[#0F172A] dark:text-[#F8FAFC]"
+                    className="font-display text-base font-extrabold text-[#1E293B] dark:text-[#F8FAFC]"
                   >
                     {guide.title}
                   </h3>
@@ -211,7 +211,7 @@ export function PwaInstallUi() {
                 type="button"
                 onClick={closeInstallGuide}
                 aria-label="Close install instructions"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#1E293B] dark:text-[#94A3B8]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 text-[#64748B] hover:border-[#84CC16] hover:text-[#65A30D] dark:border-slate-800 dark:text-[#94A3B8]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -221,20 +221,20 @@ export function PwaInstallUi() {
               {guide.steps.map((step, idx) => (
                 <li
                   key={step.heading}
-                  className="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1E293B] dark:bg-[#070B14]"
+                  className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-3.5 dark:border-slate-800 dark:bg-[#0B0F14]"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#2563EB] to-[#06B6D4] font-mono text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#C4F936] to-[#84CC16] font-mono text-xs font-bold text-[#111827]">
                     {idx + 1}
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                       {idx === 0 &&
                         (pwaPlatform === 'ios' ? (
-                          <Share className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+                          <Share className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#BEF264]" />
                         ) : pwaPlatform === 'in-app' ? (
-                          <ExternalLink className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+                          <ExternalLink className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#BEF264]" />
                         ) : (
-                          <MoreVertical className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+                          <MoreVertical className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#BEF264]" />
                         ))}
                       <span>{step.heading}</span>
                     </div>

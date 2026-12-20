@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+﻿import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -209,10 +209,10 @@ export function ProductVerify() {
     <div className="space-y-6 pb-10">
       <div>
         <span className="cobalt-pill">
-          <Box className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+          <Box className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#A3E635]" />
           <span>Vision AI &amp; 3D Mesh Auditor</span>
         </span>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
           3D Model &amp; Product Verification
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
@@ -270,7 +270,7 @@ export function ProductVerify() {
             <div>
               <label
                 htmlFor="product-select"
-                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]"
+                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]"
               >
                 Verification Mode / Reference Product
               </label>
@@ -296,7 +296,7 @@ export function ProductVerify() {
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="product-serial"
-                  className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]"
+                  className="text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]"
                 >
                   Serial Number (Optional)
                 </label>
@@ -304,7 +304,7 @@ export function ProductVerify() {
                   <button
                     type="button"
                     onClick={() => setSerialNumber(String(selectedProduct.specs.sampleSerial))}
-                    className="font-mono text-[10px] font-semibold text-[#2563EB] hover:underline dark:text-[#22D3EE]"
+                    className="font-mono text-[10px] font-semibold text-[#65A30D] hover:underline dark:text-[#BEF264]"
                   >
                     Use sample: {String(selectedProduct.specs.sampleSerial)}
                   </button>
@@ -331,8 +331,8 @@ export function ProductVerify() {
               className={[
                 'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition',
                 dragActive
-                  ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-500/10'
-                  : 'border-slate-300 bg-[#F8FAFC] hover:border-[#2563EB]/60 dark:border-[#1E293B] dark:bg-[#070B14]',
+                  ? 'border-[#84CC16] bg-[#ECFCCB]/70 dark:bg-[#ECFCCB]0/10'
+                  : 'border-slate-300 bg-[#F9FAFB] hover:border-[#84CC16]/60 dark:border-slate-800 dark:bg-[#0B0F14]',
               ].join(' ')}
             >
               <input
@@ -357,18 +357,18 @@ export function ProductVerify() {
                     <img
                       src={previewUrl}
                       alt="Product upload preview"
-                      className="mx-auto max-h-44 rounded-xl border border-[#E2E8F0] object-contain dark:border-[#1E293B]"
+                      className="mx-auto max-h-44 rounded-xl border border-slate-200/80 object-contain dark:border-slate-800"
                     />
                   ) : snapshotDataUrl ? (
                     <img
                       src={snapshotDataUrl}
                       alt="3D WebGL snapshot"
-                      className="mx-auto max-h-44 rounded-xl border border-[#E2E8F0] bg-[#0B1220] object-contain dark:border-[#1E293B]"
+                      className="mx-auto max-h-44 rounded-xl border border-slate-200/80 bg-[#0B1220] object-contain dark:border-slate-800"
                     />
                   ) : (
-                    <ImageIcon className="mx-auto h-10 w-10 text-[#2563EB]" />
+                    <ImageIcon className="mx-auto h-10 w-10 text-[#65A30D]" />
                   )}
-                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#1E293B] dark:text-[#F8FAFC]">
                     <span className="truncate">{file.name}</span>
                     <span className="font-mono text-[10px] text-[#64748B]">
                       ({Math.round(file.size / 1024)} KB)
@@ -391,7 +391,7 @@ export function ProductVerify() {
                   <div className="cobalt-icon-circle mb-3 h-12 w-12">
                     <Upload className="h-6 w-6" />
                   </div>
-                  <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <p className="text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                     Drop product photo OR 3D model here
                   </p>
                   <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -407,7 +407,7 @@ export function ProductVerify() {
                 onClick={() => cameraInputRef.current?.click()}
                 className="saas-btn-secondary py-2.5 text-xs"
               >
-                <Camera className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
+                <Camera className="h-4 w-4 text-[#65A30D] dark:text-[#A3E635]" />
                 <span>Camera Capture</span>
               </button>
               <button
@@ -472,14 +472,14 @@ export function ProductVerify() {
                       {topPredictions.map((p, i) => (
                         <span
                           key={i}
-                          className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]"
+                          className="rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#BEF264]"
                         >
                           {p.label} ({p.confidence}%)
                         </span>
                       ))}
                     </div>
                   )}
-                  <h2 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <h2 className="font-display text-lg font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
                     {result.report.inputName}
                   </h2>
                   <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
@@ -507,11 +507,11 @@ export function ProductVerify() {
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-[#1E293B]">
+              <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                 {result.report.findings.map((f, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs dark:border-[#1E293B] dark:bg-[#070B14]"
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#F9FAFB] p-2.5 text-xs dark:border-slate-800 dark:bg-[#0B0F14]"
                   >
                     {f.status === 'pass' ? (
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
@@ -521,7 +521,7 @@ export function ProductVerify() {
                       <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                     )}
                     <div>
-                      <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{f.label}</div>
+                      <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">{f.label}</div>
                       <div className="text-[#475569] dark:text-[#94A3B8]">{f.detail}</div>
                     </div>
                   </div>
@@ -533,7 +533,7 @@ export function ProductVerify() {
               <div className="cobalt-icon-circle mb-3 h-14 w-14">
                 <Box className="h-7 w-7" />
               </div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              <h2 className="font-display text-lg font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                 Upload Any Photo or 3D Model
               </h2>
               <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">

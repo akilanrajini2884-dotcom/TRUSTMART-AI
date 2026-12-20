@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -264,15 +264,15 @@ export function DemoModeDrawer({
       {open && (
         <aside
           aria-label="Demo Mode Quick-Load"
-          className="w-[304px] rounded-3xl border border-[#E2E8F0] bg-white/95 p-4 shadow-xl shadow-slate-900/15 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/95 dark:shadow-black/50"
+          className="w-[304px] rounded-3xl border border-slate-200/80 bg-white/95 p-4 shadow-xl shadow-slate-900/15 backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95 dark:shadow-black/50"
         >
-          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-[#1E293B]">
+          <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <div className="cobalt-icon-circle h-8 w-8 rounded-xl">
                 <FlaskConical className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <h3 className="font-display text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                   Demo Mode Quick-Load
                 </h3>
                 <p className="text-[10px] text-[#64748B] dark:text-[#94A3B8]">
@@ -284,7 +284,7 @@ export function DemoModeDrawer({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close demo drawer"
-              className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
+              className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#1E293B] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -343,17 +343,17 @@ export function DemoModeDrawer({
 
             {context === 'certificate' && onLoadCertificateScenario && (
               <>
-                <div className="my-1 border-t border-slate-100 pt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-[#1E293B] dark:text-[#94A3B8]">
+                <div className="my-1 border-t border-slate-100 pt-2 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-slate-800 dark:text-[#94A3B8]">
                   Certificate Samples
                 </div>
                 <button
                   type="button"
                   disabled={busyAction !== null}
                   onClick={() => void runCertScenario('genuine')}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-left transition hover:bg-blue-100/70 disabled:opacity-50 dark:border-blue-500/30 dark:bg-blue-500/15 dark:hover:bg-blue-500/25"
+                  className="flex w-full items-center gap-2.5 rounded-xl border border-[#D9F99D] bg-[#ECFCCB] px-3 py-2 text-left transition hover:bg-[#D9F99D]/70 disabled:opacity-50 dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:hover:bg-[#ECFCCB]0/25"
                 >
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#3B82F6]" />
-                  <span className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-300">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#65A30D] dark:text-[#A3E635]" />
+                  <span className="text-xs font-semibold text-[#3F6212] dark:text-[#BEF264]">
                     Load Genuine Certificate PNG
                   </span>
                 </button>
@@ -383,9 +383,9 @@ export function DemoModeDrawer({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#0F172A]/95 dark:text-[#F8FAFC] dark:hover:border-[#3B82F6] dark:hover:text-[#22D3EE]"
+        className="inline-flex items-center gap-2 rounded-full border border-[#D9F99D] bg-white/95 px-4 py-2.5 text-xs font-bold text-[#1E293B] shadow-lg shadow-slate-900/10 backdrop-blur-md transition hover:border-[#84CC16] hover:bg-[#ECFCCB] hover:text-[#111827] dark:border-slate-800 dark:bg-[#131A22]/95 dark:text-[#F8FAFC] dark:hover:border-[#A3E635] dark:hover:text-[#BEF264]"
       >
-        <FlaskConical className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
+        <FlaskConical className="h-4 w-4 text-[#65A30D] dark:text-[#BEF264]" />
         <span>Demo Mode</span>
       </button>
     </div>

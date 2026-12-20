@@ -16,6 +16,9 @@ import {
   Upload,
   Zap,
 } from 'lucide-react';
+import { TrustGauge } from '../components/TrustGauge';
+import { Viewer3D } from '../components/Viewer3D';
+import { useSettings } from '../context/SettingsContext';
 import {
   extractApiError,
   fetchStats,
@@ -23,64 +26,57 @@ import {
   type DashboardStats,
   type VerifyWebsiteLinkResponse,
 } from '../services/api';
-import { TrustGauge } from '../components/TrustGauge';
-import { useSettings } from '../context/SettingsContext';
 
 const WORKFLOW_STEPS = [
-  { step: '01', title: 'Upload', desc: 'Photo, PDF, or QR/Serial ID', icon: Upload },
-  { step: '02', title: 'Data Processing', desc: 'Format normalize & Privacy Shield', icon: RefreshCw },
-  { step: '03', title: 'AI Analysis', desc: 'OpenCV ORB, ELA & OCR', icon: Cpu },
-  { step: '04', title: 'Database Check', desc: 'Catalog & issuer registry lookup', icon: Database },
-  { step: '05', title: 'Risk Analysis', desc: 'Weighted 0–100% Trust Score', icon: Sparkles },
-  { step: '06', title: 'Report & Passport', desc: 'PDF audit & QR proof minted', icon: FileCheck2 },
+  { step: '01', title: 'Upload', desc: 'Photo, 3D CAD, PDF, or QR', icon: Upload },
+  { step: '02', title: 'Data Prep', desc: 'Normalize & Privacy Shield', icon: RefreshCw },
+  { step: '03', title: 'AI Analysis', desc: 'MobileNet, ELA & OCR', icon: Cpu },
+  { step: '04', title: 'DB Lookup', desc: 'Indexed registry match', icon: Database },
+  { step: '05', title: 'Risk Score', desc: 'Weighted 0–100% verdict', icon: Sparkles },
+  { step: '06', title: 'Report & QR', desc: 'PDF audit & Passport', icon: FileCheck2 },
 ] as const;
 
 const FEATURE_CARDS = [
   {
-    title: 'Product Verification',
-    desc: 'OpenCV sharpness, ORB keypoint density, color histogram uniformity, and serial prefix matching.',
+    title: '3D Product Verification',
+    desc: 'MobileNet v2 identifies real products & 3D snapshots with mismatch detection.',
     to: '/verify/product',
-    cta: 'Check Product',
     icon: Box,
   },
   {
-    title: 'Certificate Verification',
-    desc: 'Validate academic & internship credentials with SHA-256 registry matching and Auto-PII Privacy Shield.',
+    title: 'Certificate Forensics',
+    desc: 'Strict gatekeeper, Tesseract OCR & 8×8 ELA heatmaps detect edited credentials.',
     to: '/verify/certificate',
-    cta: 'Verify Certificate',
     icon: FileSearch,
   },
   {
-    title: 'Tampering Detection',
-    desc: 'Error Level Analysis (ELA) JET heatmap highlights spliced text, logos, Canva/Photoshop edits & seals.',
-    to: '/verify/certificate',
-    cta: 'Inspect ELA Heatmap',
-    icon: Sparkles,
-  },
-  {
-    title: 'QR / Serial Validation',
-    desc: 'Instant manual or camera QR lookup flagging REVOKED, EXPIRED, or spoofed counterfeit serials.',
+    title: 'QR / Serial / Links',
+    desc: 'Flipkart, Amazon, Luhn IMEI, GS1 India EAN-13, UPI QR & Certificate IDs.',
     to: '/verify/qr',
-    cta: 'Scan QR / Serial',
     icon: QrCode,
   },
   {
+    title: 'Tampering Heatmaps',
+    desc: 'JET-colormap compression diffs highlight pasted signatures and altered text.',
+    to: '/verify/certificate',
+    icon: Sparkles,
+  },
+  {
     title: 'Trust Score Analysis',
-    desc: 'Clear 4-state verdict: Verified (80–100%), Suspicious (50–79%), High Risk (0–49%), or Unable to Verify.',
+    desc: 'Decisive 4-state badges: Verified, Suspicious, High Risk, or N/A.',
     to: '/reports',
-    cta: 'View Scores',
     icon: Gauge,
   },
   {
-    title: 'Detailed Report & Passport',
-    desc: 'Downloadable PDF audit reports, bilingual English / Tanglish summaries & QR Digital Trust Passports.',
-    to: '/report/latest',
-    cta: 'Open Latest Report',
+    title: 'Digital Passports',
+    desc: 'Tamper-proof SHA-256 verification cards with shareable QR resale proof.',
+    to: '/passport/latest',
     icon: FileCheck2,
   },
 ] as const;
 
 export function Home() {
+  const { settings } = useSettings();
   const [stats, setStats] = useState<DashboardStats>({
     totalScans: 0,
     verifiedCount: 0,
@@ -93,7 +89,6 @@ export function Home() {
     totalCertificates: 0,
     totalPassports: 0,
   });
-  const { settings } = useSettings();
   const [url, setUrl] = useState('');
   const [listedPrice, setListedPrice] = useState('');
   const [mrp, setMrp] = useState('');
@@ -139,122 +134,132 @@ export function Home() {
   };
 
   return (
-    <div className="space-y-12 pb-10">
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden rounded-[2rem] border border-[#E2E8F0] bg-white p-6 shadow-[0_20px_50px_-20px_rgba(37,99,235,0.12)] dark:border-[#1E293B] dark:bg-[#0F172A] sm:p-10 lg:p-12">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#DBEAFE]/80 blur-3xl dark:bg-[#2563EB]/20" />
-        <div className="pointer-events-none absolute -bottom-20 left-1/4 h-64 w-64 rounded-full bg-[#CFFAFE]/70 blur-3xl dark:bg-[#06B6D4]/15" />
+    <div className="space-y-10 pb-10">
+      {/* 3DVERSE PEARL WHITE & ELECTRIC LIME HERO */}
+      <section className="relative overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 p-6 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.09)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95 sm:p-10 lg:p-12">
+        {/* Ambient Electric Lime Glow Orbs */}
+        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-[#BEF264]/45 blur-3xl dark:bg-[#A3E635]/15" />
+        <div className="pointer-events-none absolute left-1/3 top-1/2 h-56 w-56 rounded-full bg-[#ECFCCB]/70 blur-3xl dark:bg-[#84CC16]/10" />
+
+        {/* Architectural Bottom-Left Deep Charcoal & Electric Lime Wave Ribbon */}
+        <svg
+          viewBox="0 0 420 150"
+          className="pointer-events-none absolute -bottom-1 -left-1 hidden h-28 w-72 sm:block"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M0 40C90 35 160 110 290 150H0V40Z" fill="#1E293B" className="dark:fill-[#0B0F14]" />
+          <path d="M120 150C210 118 280 96 420 150H120Z" fill="#A3E635" fillOpacity="0.88" />
+          <path d="M0 10C75 18 135 65 205 110L165 125C95 82 55 58 0 46V10Z" fill="#BEF264" fillOpacity="0.65" />
+        </svg>
 
         <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="cobalt-pill">
-                <Zap className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-                <span>AI-Powered Digital Trust Platform</span>
-              </span>
-            </div>
+          {/* Left Hero Copy */}
+          <div className="space-y-5 lg:col-span-6">
+            <span className="lime-pill">
+              <Zap className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#BEF264]" />
+              <span>Verify • Detect • Trust</span>
+            </span>
 
-            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-5xl lg:text-[54px]">
-              Verify Authenticity. Detect Fraud.{' '}
-              <span className="ai-gradient-text">Build Digital Trust.</span>
+            <h1 className="font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-[#1E293B] dark:text-[#F8FAFC] sm:text-5xl lg:text-[54px]">
+              Verify Authenticity.{' '}
+              <span className="block text-[#84CC16] dark:text-[#A3E635]">Digital Trust</span>
             </h1>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8] sm:text-base">
-              Inspect genuine products with OpenCV Computer Vision, expose tampered certificates via
-              Error Level Analysis (ELA) heatmaps, and validate QR or serial identifiers against a
-              cryptographic Prisma registry in real time.
+            <p className="max-w-xl text-sm leading-relaxed text-[#475569] dark:text-slate-300 sm:text-base">
+              Inspect 3D products with real MobileNet AI, catch edited certificates via 8×8 ELA
+              heatmaps &amp; OCR, and validate Flipkart/Amazon links, IMEIs, and GS1 barcodes instantly.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to="/verify/product" className="saas-btn-cobalt px-6 py-3">
-                <Box className="h-4 w-4" />
-                <span>Product Check</span>
+              <Link to="/verify/product" className="saas-btn-lime px-6 py-3">
+                <span>Start Verification</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/verify/certificate" className="saas-btn-primary px-6 py-3">
+              <Link to="/verify/certificate" className="saas-btn-secondary px-6 py-3">
                 <FileSearch className="h-4 w-4" />
-                <span>Certificate Check</span>
+                <span>Check Certificate</span>
               </Link>
-              <Link to="/verify/qr" className="saas-btn-secondary px-5 py-3">
-                <QrCode className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
-                <span>QR / Serial Validator</span>
-              </Link>
+            </div>
+
+            {/* Compact Live KPI Row */}
+            <div className="grid grid-cols-3 gap-2.5 pt-2 sm:max-w-md">
+              {[
+                { label: 'Verified', value: stats.verifiedCount, icon: ShieldCheck, accent: 'text-emerald-600 dark:text-emerald-400' },
+                { label: 'Blocked', value: stats.highRiskCount, icon: ShieldAlert, accent: 'text-rose-600 dark:text-rose-400' },
+                { label: 'Avg Trust', value: `${stats.avgTrustScore}%`, icon: Gauge, accent: 'text-[#65A30D] dark:text-[#A3E635]' },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="rounded-2xl border border-slate-200/70 bg-white/85 px-3 py-2.5 shadow-sm dark:border-slate-800 dark:bg-[#0B0F14]/80"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-bold uppercase text-[#64748B] dark:text-slate-400">
+                      {kpi.label}
+                    </span>
+                    <kpi.icon className={`h-3.5 w-3.5 ${kpi.accent}`} />
+                  </div>
+                  <div className="mt-1 font-display text-xl font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
+                    {kpi.value}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Right Live KPI Panel */}
-          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-            <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-              <div className="flex items-center justify-between">
-                <ShieldCheck className="h-5 w-5 text-[#10B981]" />
-                <span className="font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
-                  Verified
-                </span>
-              </div>
-              <div className="mt-3 font-display text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-                {stats.verifiedCount}
-              </div>
-              <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                Authentic checks passed
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
-              <div className="flex items-center justify-between">
-                <FileSearch className="h-5 w-5 text-[#2563EB] dark:text-[#60A5FA]" />
-                <span className="font-mono text-[10px] font-bold uppercase text-[#1D4ED8] dark:text-[#60A5FA]">
-                  Tamper
-                </span>
-              </div>
-              <div className="mt-3 font-display text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-                {stats.tamperChecks}
-              </div>
-              <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                ELA forensic audits
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-rose-200 bg-rose-50/70 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
-              <div className="flex items-center justify-between">
-                <ShieldAlert className="h-5 w-5 text-[#EF4444]" />
-                <span className="font-mono text-[10px] font-bold uppercase text-rose-700 dark:text-rose-300">
-                  Blocked
-                </span>
-              </div>
-              <div className="mt-3 font-display text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-                {stats.highRiskCount}
-              </div>
-              <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                High-risk / fake flags
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1E293B] dark:bg-[#070B14]">
-              <div className="flex items-center justify-between">
-                <Gauge className="h-5 w-5 text-[#06B6D4]" />
-                <span className="font-mono text-[10px] font-bold uppercase text-[#64748B] dark:text-[#94A3B8]">
-                  Avg Trust
-                </span>
-              </div>
-              <div className="mt-3 font-display text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
-                {stats.avgTrustScore}%
-              </div>
-              <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#94A3B8]">
-                Across {stats.totalScans} total scans
-              </p>
+          {/* Right Hero Stage: Floating 3D Trust Shield with Luminous Lime Orbital Ring */}
+          <div className="relative lg:col-span-6">
+            <div className="pointer-events-none absolute inset-4 rounded-full border-2 border-[#A3E635]/55 blur-[0.5px] dark:border-[#A3E635]/40" />
+            <div className="relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-gradient-to-br from-[#F8FAFC] to-[#F1F5F9] p-2 shadow-[0_20px_50px_-20px_rgba(132,204,22,0.32)] dark:border-slate-800 dark:from-[#0B0F14] dark:to-[#131A22]">
+              <Viewer3D
+                modelType="shield"
+                height="310px"
+                compact
+                showHotspots={false}
+                showControls={false}
+                title="TRUSTMARK 3D Trust Shield"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* PRE-PURCHASE WEBSITE LINK & PRICE SCANNER */}
-      <section className="saas-card space-y-5 p-6 sm:p-8">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
-              Deterministic URL + Price Auditor
+      {/* FLOATING 3DVERSE FEATURE CARDS ROW */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURE_CARDS.map(({ title, desc, to, icon: Icon }) => (
+          <Link
+            key={title}
+            to={to}
+            className="saas-card group flex items-center justify-between gap-4 p-5 hover:-translate-y-0.5 hover:border-[#BEF264] hover:shadow-[0_18px_40px_-16px_rgba(132,204,22,0.28)] dark:hover:border-[#A3E635]/50"
+          >
+            <div className="flex items-start gap-3.5">
+              <div className="lime-squircle h-12 w-12">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC] sm:text-base">
+                  {title}
+                </h2>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+                  {desc}
+                </p>
+              </div>
+            </div>
+            <span className="lime-arrow-btn">
+              <ArrowRight className="h-4 w-4" />
             </span>
-            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+          </Link>
+        ))}
+      </section>
+
+      {/* EMBEDDED PRE-PURCHASE WEBSITE LINK & PRICE SCANNER */}
+      <section className="saas-card space-y-5 p-6 sm:p-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="lime-pill py-1 font-mono text-[10px] uppercase tracking-wider">
+              URL + Price Auditor
+            </span>
+            <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
               Pre-Purchase Website Link Scanner
             </h2>
           </div>
@@ -275,7 +280,7 @@ export function Home() {
                   setLinkError(null);
                   setLinkResult(null);
                 }}
-                className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[#475569] transition hover:border-[#2563EB] hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]"
+                className="rounded-full border border-slate-200 bg-[#F9FAFB] px-3 py-1 text-[#475569] transition hover:border-[#A3E635] hover:bg-[#ECFCCB] hover:text-[#111827] dark:border-slate-700 dark:bg-[#0B0F14] dark:text-slate-300 dark:hover:border-[#A3E635] dark:hover:text-[#BEF264]"
               >
                 {sample.label}
               </button>
@@ -307,44 +312,35 @@ export function Home() {
             placeholder="MRP (₹)"
             className="saas-input text-xs md:col-span-2"
           />
-          <button
-            type="submit"
-            disabled={scanningLink}
-            className="saas-btn-cobalt py-2.5 text-xs md:col-span-2"
-          >
+          <button type="submit" disabled={scanningLink} className="saas-btn-lime py-2.5 text-xs md:col-span-2">
             {scanningLink ? 'Auditing…' : 'Scan Link'}
           </button>
         </form>
 
         {linkError && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
             {linkError}
           </div>
         )}
 
         {linkResult && (
-          <div className="grid grid-cols-1 items-center gap-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1E293B] dark:bg-[#070B14] md:grid-cols-12">
+          <div className="grid grid-cols-1 items-center gap-5 rounded-[22px] border border-slate-200/80 bg-[#F9FAFB] p-5 dark:border-slate-800 dark:bg-[#0B0F14] md:grid-cols-12">
             <div className="flex justify-center md:col-span-3">
-              <TrustGauge
-                score={linkResult.report.trustScore}
-                status={linkResult.report.status}
-                size={150}
-                subtitle="URL Score"
-              />
+              <TrustGauge score={linkResult.report.trustScore} status={linkResult.report.status} size={150} subtitle="URL Score" />
             </div>
             <div className="space-y-2 md:col-span-9">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <h3 className="font-display text-base font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                   {linkResult.audit.hostname}
                 </h3>
                 <Link
                   to={`/report/${linkResult.report.id}`}
-                  className="text-xs font-bold text-[#2563EB] hover:underline dark:text-[#22D3EE]"
+                  className="text-xs font-bold text-[#65A30D] hover:underline dark:text-[#A3E635]"
                 >
                   Open Full Report →
                 </Link>
               </div>
-              <p className="text-xs text-[#475569] dark:text-[#94A3B8]">
+              <p className="text-xs text-[#475569] dark:text-slate-300">
                 {settings.defaultLanguage === 'ta'
                   ? linkResult.report.explanationTa
                   : linkResult.report.explanationEn}
@@ -373,75 +369,36 @@ export function Home() {
         )}
       </section>
 
-      {/* INTERACTIVE 6-STEP SYSTEM WORKFLOW */}
+      {/* 6-STEP SYSTEM WORKFLOW STRIP */}
       <section className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
-              Real-Time Socket.io Pipeline
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
+              Parallel Verification Pipeline
             </span>
-            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
               6-Step Verification Workflow
             </h2>
           </div>
-          <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-            {stats.totalProducts} trusted products · {stats.totalCertificates} issued certificates ·{' '}
-            {stats.totalPassports} passports minted
+          <span className="text-xs text-[#64748B] dark:text-slate-400">
+            {stats.totalProducts} trusted products · {stats.totalCertificates} certificates · {stats.totalPassports} passports
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {WORKFLOW_STEPS.map(({ step, title, desc, icon: Icon }) => (
-            <div key={step} className="saas-card group flex flex-col gap-2 p-4 hover:border-[#2563EB]/40">
+            <div key={step} className="saas-card group flex flex-col gap-2 p-4 hover:border-[#BEF264]">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-bold text-[#2563EB] dark:text-[#22D3EE]">
+                <span className="font-mono text-[10px] font-bold text-[#65A30D] dark:text-[#A3E635]">
                   STEP {step}
                 </span>
-                <span className="cobalt-icon-circle h-8 w-8 rounded-xl">
+                <span className="lime-squircle h-8 w-8 rounded-xl">
                   <Icon className="h-4 w-4" />
                 </span>
               </div>
-              <div className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{title}</div>
-              <p className="text-[11px] leading-snug text-[#64748B] dark:text-[#94A3B8]">{desc}</p>
+              <div className="text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">{title}</div>
+              <p className="text-[11px] leading-snug text-[#64748B] dark:text-slate-400">{desc}</p>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 6 SPECIAL FEATURE BENTO CARDS */}
-      <section className="space-y-4">
-        <div>
-          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
-            Platform Capabilities
-          </span>
-          <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-            Six Layers of Digital Trust
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURE_CARDS.map(({ title, desc, to, cta, icon: Icon }) => (
-            <Link
-              key={title}
-              to={to}
-              className="saas-card group flex flex-col justify-between p-6 hover:-translate-y-0.5 hover:border-[#2563EB]/45 hover:shadow-[0_18px_40px_-18px_rgba(37,99,235,0.22)]"
-            >
-              <div>
-                <div className="cobalt-icon-circle h-12 w-12">
-                  <Icon className="h-6 w-6" />
-                </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
-                  {desc}
-                </p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-[#22D3EE]">
-                <span>{cta}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </div>
-            </Link>
           ))}
         </div>
       </section>

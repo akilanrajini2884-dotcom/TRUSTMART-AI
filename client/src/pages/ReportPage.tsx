@@ -144,7 +144,7 @@ export function ReportPage() {
   if (loading) {
     return (
       <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
+        <Loader2 className="h-8 w-8 animate-spin text-[#65A30D] dark:text-[#A3E635]" />
         <p className="font-mono text-xs">Loading detailed verification report…</p>
       </div>
     );
@@ -155,7 +155,7 @@ export function ReportPage() {
       <section className="mx-auto max-w-xl py-10">
         <div className="saas-card border-rose-200 p-8 text-center dark:border-rose-500/30">
           <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#EF4444]" />
-          <h1 className="font-display text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+          <h1 className="font-display text-xl font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
             Report Unavailable
           </h1>
           <p className="mt-2 text-xs text-[#475569] dark:text-[#94A3B8]">
@@ -185,7 +185,7 @@ export function ReportPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/reports"
-              className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-medium text-[#475569] shadow-sm hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#94A3B8]"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-medium text-[#475569] shadow-sm hover:border-[#84CC16] hover:text-[#65A30D] dark:border-slate-800 dark:bg-[#131A22] dark:text-[#94A3B8]"
             >
               <ArrowLeft className="h-3 w-3" />
               All Reports
@@ -194,13 +194,13 @@ export function ReportPage() {
             <button
               type="button"
               onClick={() => void handleCopyId()}
-              className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-slate-50 px-3 py-1 font-mono text-[11px] text-[#475569] dark:border-[#1E293B] dark:bg-[#0F172A] dark:text-[#94A3B8]"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50 px-3 py-1 font-mono text-[11px] text-[#475569] dark:border-slate-800 dark:bg-[#131A22] dark:text-[#94A3B8]"
             >
               {copiedId ? <Check className="h-3 w-3 text-[#10B981]" /> : <Copy className="h-3 w-3" />}
               <span>{report.id}</span>
             </button>
           </div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC] sm:text-3xl">
             {report.inputName}
           </h1>
           <p className="font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -228,7 +228,7 @@ export function ReportPage() {
               to={`/passport/${mintedPassport.passportHash}`}
               className="saas-btn-primary px-4 py-2.5 text-xs"
             >
-              <Stamp className="h-4 w-4 text-[#22D3EE]" />
+              <Stamp className="h-4 w-4 text-[#A3E635]" />
               <span>View Digital Passport</span>
               <ExternalLink className="h-3 w-3" />
             </Link>
@@ -239,7 +239,7 @@ export function ReportPage() {
               onClick={() => void handleMintPassport()}
               className="saas-btn-primary px-4 py-2.5 text-xs"
             >
-              <Stamp className="h-4 w-4 text-[#22D3EE]" />
+              <Stamp className="h-4 w-4 text-[#A3E635]" />
               <span>{minting ? 'Minting…' : 'Mint Passport'}</span>
             </button>
           ) : null}
@@ -252,13 +252,13 @@ export function ReportPage() {
         <div className="saas-card flex flex-col items-center justify-center p-6 lg:col-span-4">
           <TrustGauge score={report.trustScore} status={report.status} size={210} subtitle="Trust Score" />
           <div className="mt-5 grid w-full grid-cols-2 gap-2 text-center text-[11px]">
-            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#070B14]">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F9FAFB] p-2.5 dark:border-slate-800 dark:bg-[#0B0F14]">
               <div className="font-mono text-[10px] uppercase text-[#64748B]">ELA Tamper</div>
-              <div className="mt-0.5 font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+              <div className="mt-0.5 font-display text-lg font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
                 {Math.round(report.tamperScore)}/100
               </div>
             </div>
-            <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 dark:border-[#1E293B] dark:bg-[#070B14]">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F9FAFB] p-2.5 dark:border-slate-800 dark:bg-[#0B0F14]">
               <div className="font-mono text-[10px] uppercase text-[#64748B]">QR / Hash</div>
               <div className={`mt-0.5 font-display text-lg font-extrabold ${statusMeta.textClass}`}>
                 {report.qrValid === true ? 'Valid' : report.qrValid === false ? 'Invalid' : 'N/A'}
@@ -272,19 +272,19 @@ export function ReportPage() {
           <div className="saas-card space-y-3 p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Languages className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
-                <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <Languages className="h-4 w-4 text-[#65A30D] dark:text-[#A3E635]" />
+                <h2 className="font-display text-base font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                   AI Authenticity Explanation
                 </h2>
               </div>
-              <div className="flex gap-1 rounded-full bg-slate-100 p-0.5 dark:bg-[#070B14]">
+              <div className="flex gap-1 rounded-full bg-slate-100 p-0.5 dark:bg-[#0B0F14]">
                 <button
                   type="button"
                   onClick={() => setExplainLang('en')}
                   className={[
                     'rounded-full px-3 py-1 text-[11px] font-semibold transition',
                     explainLang === 'en'
-                      ? 'bg-[#2563EB] text-white'
+                      ? 'bg-[#A3E635] text-[#111827]'
                       : 'text-[#64748B] dark:text-[#94A3B8]',
                   ].join(' ')}
                 >
@@ -296,7 +296,7 @@ export function ReportPage() {
                   className={[
                     'rounded-full px-3 py-1 text-[11px] font-semibold transition',
                     explainLang === 'ta'
-                      ? 'bg-[#2563EB] text-white'
+                      ? 'bg-[#A3E635] text-[#111827]'
                       : 'text-[#64748B] dark:text-[#94A3B8]',
                   ].join(' ')}
                 >
@@ -311,7 +311,7 @@ export function ReportPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="saas-card space-y-2.5 p-5">
-              <h3 className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <h3 className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 <span>Key Reasons</span>
               </h3>
@@ -319,7 +319,7 @@ export function ReportPage() {
                 {(report.reasons.length ? report.reasons : ['See forensic checks below.']).map(
                   (r, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB] dark:bg-[#22D3EE]" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#84CC16] dark:bg-[#A3E635]" />
                       <span>{r}</span>
                     </li>
                   ),
@@ -328,7 +328,7 @@ export function ReportPage() {
             </div>
 
             <div className="saas-card space-y-2.5 p-5">
-              <h3 className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#06B6D4]">
+              <h3 className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D]">
                 <Lightbulb className="h-3.5 w-3.5" />
                 <span>Actionable Suggestions</span>
               </h3>
@@ -351,7 +351,7 @@ export function ReportPage() {
       {/* Captured Photo / 3D WebGL Snapshot Preview (when no ELA heatmap is shown) */}
       {originalPreview && !report.elaHeatmapBase64 && (
         <div className="saas-card space-y-2 p-6">
-          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+          <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
             {report.metadataJson?.sourceKind === 'MODEL_3D'
               ? 'Captured 3D WebGL Snapshot'
               : 'Submitted Image Preview'}
@@ -359,7 +359,7 @@ export function ReportPage() {
           <img
             src={originalPreview}
             alt={report.inputName}
-            className="mx-auto max-h-80 rounded-2xl border border-[#E2E8F0] bg-[#0B1220] object-contain dark:border-[#1E293B]"
+            className="mx-auto max-h-80 rounded-2xl border border-slate-200/80 bg-[#0B1220] object-contain dark:border-slate-800"
           />
         </div>
       )}
@@ -378,8 +378,8 @@ export function ReportPage() {
 
       {/* Breakdown Table of Checks */}
       <div className="saas-card overflow-hidden">
-        <div className="border-b border-[#E2E8F0] px-6 py-4 dark:border-[#1E293B]">
-          <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+        <div className="border-b border-slate-200/80 px-6 py-4 dark:border-slate-800">
+          <h2 className="font-display text-base font-bold text-[#1E293B] dark:text-[#F8FAFC]">
             Detailed Check Breakdown (Pattern · Database · Tampering · QR/Serial)
           </h2>
         </div>
@@ -395,7 +395,7 @@ export function ReportPage() {
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                 )}
                 <div>
-                  <div className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{f.label}</div>
+                  <div className="text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">{f.label}</div>
                   <div className="text-xs text-[#475569] dark:text-[#94A3B8]">{f.detail}</div>
                 </div>
               </div>

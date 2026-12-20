@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+﻿import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -148,10 +148,10 @@ export function CertVerify() {
     <div className="space-y-6 pb-10">
       <div>
         <span className="cobalt-pill">
-          <FileSearch className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+          <FileSearch className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#A3E635]" />
           <span>ELA Tampering Forensics</span>
         </span>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
           Certificate &amp; Tampering Forensics
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
@@ -168,7 +168,7 @@ export function CertVerify() {
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="cert-id-input"
-                  className="text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]"
+                  className="text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]"
                 >
                   Certificate / QR ID (Optional)
                 </label>
@@ -207,15 +207,15 @@ export function CertVerify() {
             </div>
 
             {/* Privacy Shield Toggle */}
-            <div className="flex items-start justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-500/30 dark:bg-blue-500/10">
+            <div className="flex items-start justify-between gap-3 rounded-2xl border border-[#D9F99D] bg-[#ECFCCB]/70 p-3.5 dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/10">
               <div className="flex items-start gap-2.5">
                 {maskPii ? (
-                  <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#22D3EE]" />
+                  <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-[#65A30D] dark:text-[#A3E635]" />
                 ) : (
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#64748B]" />
                 )}
                 <div>
-                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <div className="text-xs font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                     Privacy Shield (Auto-PII Masking)
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#475569] dark:text-[#94A3B8]">
@@ -231,7 +231,7 @@ export function CertVerify() {
                 onClick={() => setMaskPii((p) => !p)}
                 className={[
                   'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-                  maskPii ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700',
+                  maskPii ? 'bg-[#84CC16]' : 'bg-slate-300 dark:bg-slate-700',
                 ].join(' ')}
               >
                 <span
@@ -255,8 +255,8 @@ export function CertVerify() {
               className={[
                 'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition',
                 dragActive
-                  ? 'border-[#2563EB] bg-blue-50/70 dark:bg-blue-500/10'
-                  : 'border-slate-300 bg-[#F8FAFC] hover:border-[#2563EB]/60 dark:border-[#1E293B] dark:bg-[#070B14]',
+                  ? 'border-[#84CC16] bg-[#ECFCCB]/70 dark:bg-[#ECFCCB]0/10'
+                  : 'border-slate-300 bg-[#F9FAFB] hover:border-[#84CC16]/60 dark:border-slate-800 dark:bg-[#0B0F14]',
               ].join(' ')}
             >
               <input
@@ -273,12 +273,12 @@ export function CertVerify() {
                     <img
                       src={previewUrl}
                       alt="Certificate preview"
-                      className="mx-auto max-h-44 rounded-xl border border-[#E2E8F0] object-contain dark:border-[#1E293B]"
+                      className="mx-auto max-h-44 rounded-xl border border-slate-200/80 object-contain dark:border-slate-800"
                     />
                   ) : (
-                    <FileSearch className="mx-auto h-10 w-10 text-[#2563EB]" />
+                    <FileSearch className="mx-auto h-10 w-10 text-[#65A30D]" />
                   )}
-                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#1E293B] dark:text-[#F8FAFC]">
                     <span className="truncate">{file.name}</span>
                     <span className="font-mono text-[10px] text-[#64748B]">
                       ({Math.round(file.size / 1024)} KB)
@@ -301,7 +301,7 @@ export function CertVerify() {
                   <div className="cobalt-icon-circle mb-3 h-12 w-12">
                     <Upload className="h-6 w-6" />
                   </div>
-                  <p className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <p className="text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                     Drop certificate image or PDF
                   </p>
                   <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
@@ -364,17 +364,17 @@ export function CertVerify() {
                       </span>
                     )}
                     {typeof result.report.metadataJson?.darkPixelPct === 'number' && (
-                      <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
+                      <span className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8]">
                         Dark: {String(result.report.metadataJson.darkPixelPct)}% · Light: {String(result.report.metadataJson.lightPaperPct ?? 0)}%
                       </span>
                     )}
                     {typeof result.report.metadataJson?.ocrWords === 'number' && (
-                      <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
+                      <span className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8]">
                         OCR Words: {String(result.report.metadataJson.ocrWords)}
                       </span>
                     )}
                   </div>
-                  <h2 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <h2 className="font-display text-lg font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
                     {result.report.inputName}
                   </h2>
                   <p className="text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8]">
@@ -416,13 +416,13 @@ export function CertVerify() {
 
               {/* Findings */}
               <div className="saas-card space-y-2 p-5">
-                <h3 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+                <h3 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                   Forensic Checks
                 </h3>
                 {result.report.findings.map((f, idx) => (
                   <div
                     key={idx}
-                    className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs dark:border-[#1E293B] dark:bg-[#070B14]"
+                    className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#F9FAFB] p-2.5 text-xs dark:border-slate-800 dark:bg-[#0B0F14]"
                   >
                     {f.status === 'pass' ? (
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
@@ -432,7 +432,7 @@ export function CertVerify() {
                       <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
                     )}
                     <div>
-                      <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{f.label}</div>
+                      <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">{f.label}</div>
                       <div className="text-[#475569] dark:text-[#94A3B8]">{f.detail}</div>
                     </div>
                   </div>
@@ -444,7 +444,7 @@ export function CertVerify() {
               <div className="cobalt-icon-circle mb-3 h-14 w-14">
                 <FileSearch className="h-7 w-7" />
               </div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              <h2 className="font-display text-lg font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                 Original vs. ELA Heatmap Ready
               </h2>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">

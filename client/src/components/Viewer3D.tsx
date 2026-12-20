@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component,
   Suspense,
   useCallback,
@@ -266,7 +266,7 @@ function normalizeModelType(value?: string | null): ViewerModelType {
 }
 
 function getBlueprintColor(bright = false): string {
-  return bright ? '#22D3EE' : '#3B82F6';
+  return bright ? '#BEF264' : '#A3E635';
 }
 
 function lerpGroup(
@@ -355,8 +355,8 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
   const ledRef = useRef<THREE.Mesh>(null);
 
   const shellColor = wireframe ? getBlueprintColor() : '#e9eef2';
-  const shellEmissive = wireframe ? '#3B82F6' : '#000000';
-  const metalColor = wireframe ? '#22D3EE' : '#c7d0d9';
+  const shellEmissive = wireframe ? '#A3E635' : '#000000';
+  const metalColor = wireframe ? '#BEF264' : '#c7d0d9';
 
   useFrame((state, delta) => {
     const t = Math.min(1, delta * 5.5);
@@ -401,7 +401,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
       {/* Subtle inner cavity plate visible when lid opens */}
       <RoundedBox args={[1.72, 0.08, 0.68]} radius={0.04} smoothness={3} position={[0, 0.29, 0]}>
         <meshStandardMaterial
-          color={wireframe ? '#06B6D4' : '#cbd5e1'}
+          color={wireframe ? '#A3E635' : '#cbd5e1'}
           roughness={0.35}
           metalness={0.15}
           wireframe={wireframe}
@@ -411,8 +411,8 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
       {/* Crisp lid seam ring */}
       <RoundedBox args={[2.1, 0.025, 0.98]} radius={0.012} smoothness={2} position={[0, 0.315, 0]}>
         <meshStandardMaterial
-          color={wireframe ? '#06B6D4' : '#475569'}
-          emissive={wireframe ? '#06B6D4' : '#000000'}
+          color={wireframe ? '#A3E635' : '#475569'}
+          emissive={wireframe ? '#A3E635' : '#000000'}
           emissiveIntensity={wireframe ? 0.85 : 0}
           metalness={0.45}
           roughness={0.35}
@@ -422,7 +422,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
       {/* Wireframe CAD precision outer overlay */}
       {wireframe && (
         <RoundedBox args={[2.16, 1.66, 1.04]} radius={0.37} smoothness={4} position={[0, 0.05, 0]}>
-          <meshBasicMaterial color="#06B6D4" wireframe transparent opacity={0.18} />
+          <meshBasicMaterial color="#A3E635" wireframe transparent opacity={0.18} />
         </RoundedBox>
       )}
 
@@ -450,8 +450,8 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
         <mesh position={[0, 0.04, 0.46]} rotation={[Math.PI / 2, 0, 0]}>
           <planeGeometry args={[1.15, 0.24]} />
           <meshStandardMaterial
-            color={wireframe ? '#06B6D4' : '#64748b'}
-            emissive={wireframe ? '#22D3EE' : '#2563EB'}
+            color={wireframe ? '#A3E635' : '#64748b'}
+            emissive={wireframe ? '#BEF264' : '#84CC16'}
             emissiveIntensity={wireframe ? 0.6 : 0.18}
             roughness={0.5}
             metalness={0.5}
@@ -468,7 +468,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
             metalness={0.9}
             roughness={0.18}
             wireframe={wireframe}
-            emissive={wireframe ? '#3B82F6' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.5 : 0}
           />
         </RoundedBox>
@@ -492,7 +492,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
                 roughness={0.22}
                 metalness={0.08}
                 wireframe={wireframe}
-                emissive={wireframe ? '#06B6D4' : '#000000'}
+                emissive={wireframe ? '#A3E635' : '#000000'}
                 emissiveIntensity={wireframe ? 0.55 : 0}
               />
             </mesh>
@@ -512,7 +512,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
               rotation={[0, 0, side > 0 ? Math.PI / 2 : -Math.PI / 2]}
             >
               <coneGeometry args={[0.12, 0.16, 18]} />
-              <meshStandardMaterial color={wireframe ? '#22D3EE' : '#d8e0e6'} roughness={0.4} wireframe={wireframe} />
+              <meshStandardMaterial color={wireframe ? '#BEF264' : '#d8e0e6'} roughness={0.4} wireframe={wireframe} />
             </mesh>
           </group>
         ))}
@@ -530,14 +530,14 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
       </mesh>
       <mesh position={[0, 0.08, 0.481]}>
         <ringGeometry args={[0.052, 0.072, 24]} />
-        <meshBasicMaterial color="#06B6D4" transparent opacity={wireframe ? 0.85 : 0.28} />
+        <meshBasicMaterial color="#A3E635" transparent opacity={wireframe ? 0.85 : 0.28} />
       </mesh>
 
       {/* Rear Flush Setup Button */}
       <mesh position={[0, -0.25, -0.482]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.16, 0.16, 0.015, 28]} />
         <meshStandardMaterial
-          color={wireframe ? '#06B6D4' : '#d5dde3'}
+          color={wireframe ? '#A3E635' : '#d5dde3'}
           metalness={0.35}
           roughness={0.3}
           wireframe={wireframe}
@@ -566,7 +566,7 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
             metalness={0.95}
             roughness={0.18}
             wireframe={wireframe}
-            emissive={wireframe ? '#06B6D4' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.5 : 0}
           />
         </RoundedBox>
@@ -585,8 +585,8 @@ function AirPodsModel({ wireframe, exploded }: ProceduralProps) {
           <mesh key={x} position={[x, -0.755, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.024, 14]} />
             <meshStandardMaterial
-              color={wireframe ? '#22D3EE' : '#090d12'}
-              emissive={wireframe ? '#3B82F6' : '#000000'}
+              color={wireframe ? '#BEF264' : '#090d12'}
+              emissive={wireframe ? '#A3E635' : '#000000'}
               emissiveIntensity={wireframe ? 0.8 : 0}
               side={THREE.DoubleSide}
             />
@@ -677,7 +677,7 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
   });
 
   const leatherColor = wireframe ? getBlueprintColor() : '#edf1f5';
-  const accentColor = wireframe ? '#22D3EE' : '#2563EB';
+  const accentColor = wireframe ? '#BEF264' : '#84CC16';
 
   // Sole stitching dash coordinates along both sides + front curve
   const sideStitchXs = useMemo(() => {
@@ -714,14 +714,14 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
             color={wireframe ? getBlueprintColor() : '#e2e8f0'}
             roughness={wireframe ? 0.4 : 0.65}
             wireframe={wireframe}
-            emissive={wireframe ? '#3B82F6' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.4 : 0}
           />
         </RoundedBox>
         {/* Dark outsole rubber lip */}
         <RoundedBox args={[2.88, 0.09, 1.0]} radius={0.04} smoothness={3} position={[0.04, -0.52, 0]} receiveShadow>
           <meshStandardMaterial
-            color={wireframe ? '#06B6D4' : '#cbd5e1'}
+            color={wireframe ? '#A3E635' : '#cbd5e1'}
             roughness={0.85}
             wireframe={wireframe}
           />
@@ -739,16 +739,16 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
             <mesh position={[x, -0.25, 0.495]}>
               <boxGeometry args={[0.09, 0.02, 0.015]} />
               <meshStandardMaterial
-                color={wireframe ? '#06B6D4' : '#0f766e'}
-                emissive={wireframe ? '#22D3EE' : '#2563EB'}
+                color={wireframe ? '#A3E635' : '#0f766e'}
+                emissive={wireframe ? '#BEF264' : '#84CC16'}
                 emissiveIntensity={wireframe ? 0.9 : 0.35}
               />
             </mesh>
             <mesh position={[x, -0.25, -0.495]}>
               <boxGeometry args={[0.09, 0.02, 0.015]} />
               <meshStandardMaterial
-                color={wireframe ? '#06B6D4' : '#0f766e'}
-                emissive={wireframe ? '#22D3EE' : '#2563EB'}
+                color={wireframe ? '#A3E635' : '#0f766e'}
+                emissive={wireframe ? '#BEF264' : '#84CC16'}
                 emissiveIntensity={wireframe ? 0.9 : 0.35}
               />
             </mesh>
@@ -764,14 +764,14 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
             roughness={wireframe ? 0.4 : 0.48}
             metalness={0.04}
             wireframe={wireframe}
-            emissive={wireframe ? '#3B82F6' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.45 : 0}
           />
         </mesh>
 
         {/* Collar Inner Lining Cavity */}
         <RoundedBox args={[0.78, 0.24, 0.62]} radius={0.12} smoothness={4} position={[-0.68, 0.42, 0]}>
-          <meshStandardMaterial color={wireframe ? '#06B6D4' : '#1e293b'} roughness={0.9} wireframe={wireframe} />
+          <meshStandardMaterial color={wireframe ? '#A3E635' : '#1e293b'} roughness={0.9} wireframe={wireframe} />
         </RoundedBox>
 
         {/* Toe-box perforations */}
@@ -779,8 +779,8 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
           <mesh key={idx} position={[px, 0.268, pz]} rotation={[-Math.PI / 2, 0, -0.1]}>
             <circleGeometry args={[0.019, 12]} />
             <meshStandardMaterial
-              color={wireframe ? '#22D3EE' : '#0f172a'}
-              emissive={wireframe ? '#3B82F6' : '#000000'}
+              color={wireframe ? '#BEF264' : '#0f172a'}
+              emissive={wireframe ? '#A3E635' : '#000000'}
               emissiveIntensity={wireframe ? 0.8 : 0}
               side={THREE.DoubleSide}
             />
@@ -846,7 +846,7 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
           <planeGeometry args={[0.34, 0.09]} />
           <meshStandardMaterial
             color="#f8fafc"
-            emissive={wireframe ? '#3B82F6' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.8 : 0}
             side={THREE.DoubleSide}
           />
@@ -867,14 +867,14 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
             color={leatherColor}
             roughness={0.55}
             wireframe={wireframe}
-            emissive={wireframe ? '#06B6D4' : '#000000'}
+            emissive={wireframe ? '#A3E635' : '#000000'}
             emissiveIntensity={wireframe ? 0.35 : 0}
           />
         </RoundedBox>
         {/* Tongue brand tag */}
         <mesh position={[-0.22, 0.69, 0]} rotation={[0, Math.PI / 2, 0.62]}>
           <planeGeometry args={[0.26, 0.14]} />
-          <meshStandardMaterial color="#0f172a" emissive="#06B6D4" emissiveIntensity={0.35} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#0f172a" emissive="#A3E635" emissiveIntensity={0.35} side={THREE.DoubleSide} />
         </mesh>
 
         {/* Laces */}
@@ -885,7 +885,7 @@ function SneakerModel({ wireframe, exploded }: ProceduralProps) {
             <group key={idx} position={[lx, ly, 0]} rotation={[0, 0, -0.5]}>
               <RoundedBox args={[0.075, 0.032, 0.46]} radius={0.012} smoothness={2}>
                 <meshStandardMaterial
-                  color={wireframe ? '#22D3EE' : '#f8fafc'}
+                  color={wireframe ? '#BEF264' : '#f8fafc'}
                   roughness={0.6}
                   wireframe={wireframe}
                 />
@@ -911,7 +911,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
   const bottomStrapRef = useRef<THREE.Mesh>(null);
 
   const titanium = wireframe ? getBlueprintColor() : '#a6adb5';
-  const orangeAccent = wireframe ? '#06B6D4' : '#f97316';
+  const orangeAccent = wireframe ? '#A3E635' : '#f97316';
 
   useFrame((state, delta) => {
     const t = Math.min(1, delta * 5.2);
@@ -954,7 +954,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
           metalness={wireframe ? 0.2 : 0.88}
           roughness={wireframe ? 0.4 : 0.28}
           wireframe={wireframe}
-          emissive={wireframe ? '#3B82F6' : '#000000'}
+          emissive={wireframe ? '#A3E635' : '#000000'}
           emissiveIntensity={wireframe ? 0.45 : 0}
         />
       </RoundedBox>
@@ -963,7 +963,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
       <mesh ref={topStrapRef} position={[0, 1.24, -0.02]} castShadow>
         <boxGeometry args={[1.02, 0.82, 0.14]} />
         <meshStandardMaterial
-          color={wireframe ? '#06B6D4' : '#334155'}
+          color={wireframe ? '#A3E635' : '#334155'}
           roughness={0.85}
           wireframe={wireframe}
         />
@@ -971,7 +971,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
       <mesh ref={bottomStrapRef} position={[0, -1.24, -0.02]} castShadow>
         <boxGeometry args={[1.02, 0.82, 0.14]} />
         <meshStandardMaterial
-          color={wireframe ? '#06B6D4' : '#334155'}
+          color={wireframe ? '#A3E635' : '#334155'}
           roughness={0.85}
           wireframe={wireframe}
         />
@@ -999,11 +999,11 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
         {/* Minimalist Trustmark Wayfinder Ring on Screen */}
         <mesh position={[0, 0.06, 0.066]}>
           <ringGeometry args={[0.42, 0.455, 48]} />
-          <meshBasicMaterial color="#3B82F6" transparent opacity={0.85} />
+          <meshBasicMaterial color="#A3E635" transparent opacity={0.85} />
         </mesh>
         <mesh position={[0, 0.06, 0.066]}>
           <ringGeometry args={[0.29, 0.305, 48]} />
-          <meshBasicMaterial color="#06B6D4" transparent opacity={0.65} />
+          <meshBasicMaterial color="#A3E635" transparent opacity={0.65} />
         </mesh>
         {/* Hour / Compass Tick Marks */}
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
@@ -1015,7 +1015,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
               rotation={[0, 0, angle]}
             >
               <planeGeometry args={[0.065, 0.018]} />
-              <meshBasicMaterial color={i % 2 === 0 ? '#3B82F6' : '#22D3EE'} />
+              <meshBasicMaterial color={i % 2 === 0 ? '#A3E635' : '#BEF264'} />
             </mesh>
           );
         })}
@@ -1087,17 +1087,17 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
       {/* Bottom Ceramic Back & Optical Sensor Array */}
       <group ref={backSensorRef} position={[0, 0, -0.25]} rotation={[0, Math.PI, 0]}>
         <RoundedBox args={[1.38, 1.66, 0.06]} radius={0.25} smoothness={4}>
-          <meshStandardMaterial color={wireframe ? '#06B6D4' : '#334155'} metalness={0.6} roughness={0.35} wireframe={wireframe} />
+          <meshStandardMaterial color={wireframe ? '#A3E635' : '#334155'} metalness={0.6} roughness={0.35} wireframe={wireframe} />
         </RoundedBox>
         {/* Raised Optical Ceramic Dome */}
         <mesh position={[0, 0, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.48, 0.52, 0.06, 36]} />
-          <meshStandardMaterial color={wireframe ? '#3B82F6' : '#090d12'} metalness={0.4} roughness={0.08} wireframe={wireframe} />
+          <meshStandardMaterial color={wireframe ? '#A3E635' : '#090d12'} metalness={0.4} roughness={0.08} wireframe={wireframe} />
         </mesh>
         {/* Glowing Photodiode LED Ring */}
         <mesh name="optical-ring" position={[0, 0, 0.072]}>
           <ringGeometry args={[0.21, 0.255, 36]} />
-          <meshStandardMaterial color="#60A5FA" emissive="#22D3EE" emissiveIntensity={1.5} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#BEF264" emissive="#BEF264" emissiveIntensity={1.5} side={THREE.DoubleSide} />
         </mesh>
         {/* 4 Optical Lenses */}
         {[0, 1, 2, 3].map((i) => {
@@ -1105,7 +1105,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
           return (
             <mesh key={i} position={[Math.cos(angle) * 0.13, Math.sin(angle) * 0.13, 0.074]}>
               <circleGeometry args={[0.048, 16]} />
-              <meshStandardMaterial color="#06B6D4" emissive="#06B6D4" emissiveIntensity={0.8} side={THREE.DoubleSide} />
+              <meshStandardMaterial color="#A3E635" emissive="#A3E635" emissiveIntensity={0.8} side={THREE.DoubleSide} />
             </mesh>
           );
         })}
@@ -1127,7 +1127,7 @@ function SmartwatchModel({ wireframe, exploded }: ProceduralProps) {
 }
 
 function metalColorForWatch(wireframe: boolean): string {
-  return wireframe ? '#22D3EE' : '#c0c7ce';
+  return wireframe ? '#BEF264' : '#c0c7ce';
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1236,10 +1236,10 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
         <group ref={frameRef}>
           <mesh geometry={shieldOuterGeo} castShadow receiveShadow>
             <meshStandardMaterial
-              color={wireframe ? '#3B82F6' : '#0F172A'}
+              color={wireframe ? '#A3E635' : '#0F172A'}
               metalness={wireframe ? 0.3 : 0.85}
               roughness={wireframe ? 0.35 : 0.22}
-              emissive={wireframe ? '#3B82F6' : '#1E3A8A'}
+              emissive={wireframe ? '#A3E635' : '#365314'}
               emissiveIntensity={wireframe ? 0.65 : 0.35}
               wireframe={wireframe}
             />
@@ -1250,8 +1250,8 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
         <group ref={coreRef}>
           <mesh geometry={shieldCoreGeo}>
             <meshPhysicalMaterial
-              color={wireframe ? '#22D3EE' : '#1E3A8A'}
-              emissive="#2563EB"
+              color={wireframe ? '#BEF264' : '#365314'}
+              emissive="#84CC16"
               emissiveIntensity={wireframe ? 0.5 : 0.32}
               metalness={0.25}
               roughness={0.12}
@@ -1264,7 +1264,7 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
           {/* Sweeping Laser Verification Scan Line */}
           <mesh ref={scanBarRef} position={[0, 0, 0.13]}>
             <boxGeometry args={[1.62, 0.032, 0.025]} />
-            <meshBasicMaterial color="#22D3EE" transparent opacity={0.9} />
+            <meshBasicMaterial color="#BEF264" transparent opacity={0.9} />
           </mesh>
         </group>
 
@@ -1272,8 +1272,8 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
         <group ref={checkRef}>
           <mesh geometry={checkGeo} castShadow>
             <meshStandardMaterial
-              color="#60A5FA"
-              emissive="#22D3EE"
+              color="#BEF264"
+              emissive="#BEF264"
               emissiveIntensity={1.25}
               metalness={0.35}
               roughness={0.15}
@@ -1286,8 +1286,8 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
         <mesh ref={outerRingRef}>
           <torusGeometry args={[1.82, 0.018, 12, 96]} />
           <meshStandardMaterial
-            color="#06B6D4"
-            emissive="#22D3EE"
+            color="#A3E635"
+            emissive="#BEF264"
             emissiveIntensity={1.2}
             metalness={0.6}
             roughness={0.2}
@@ -1296,8 +1296,8 @@ function ShieldModel({ wireframe, exploded }: ProceduralProps) {
         <mesh ref={innerRingRef}>
           <torusGeometry args={[1.56, 0.012, 12, 96]} />
           <meshStandardMaterial
-            color="#3B82F6"
-            emissive="#2563EB"
+            color="#A3E635"
+            emissive="#84CC16"
             emissiveIntensity={1.35}
             metalness={0.5}
             roughness={0.2}
@@ -1406,9 +1406,9 @@ function applyWireframeOverride(root: THREE.Object3D, wireframe: boolean) {
         }
         stdMat.wireframe = wireframe;
         if (wireframe) {
-          stdMat.color.set('#3B82F6');
+          stdMat.color.set('#A3E635');
           if (stdMat.emissive) {
-            stdMat.emissive.set('#22D3EE');
+            stdMat.emissive.set('#BEF264');
             stdMat.emissiveIntensity = 0.55;
           }
         } else if (stdMat.userData.__origColor) {
@@ -1666,9 +1666,9 @@ function ExternalGltfModel({ url, wireframe, exploded, onLoaded }: ExternalGltfM
             }
             stdMat.wireframe = wireframe;
             if (wireframe) {
-              stdMat.color.set('#3B82F6');
+              stdMat.color.set('#A3E635');
               if (stdMat.emissive) {
-                stdMat.emissive.set('#22D3EE');
+                stdMat.emissive.set('#BEF264');
                 stdMat.emissiveIntensity = 0.55;
               }
             } else if (stdMat.userData.__origColor) {
@@ -1742,15 +1742,15 @@ function HotspotMarker({ hotspot, index, active, exploded, wireframe, onSelect }
       <mesh>
         <sphereGeometry args={[active ? 0.068 : 0.052, 16, 16]} />
         <meshStandardMaterial
-          color={active ? '#22D3EE' : '#2563EB'}
-          emissive={active ? '#06B6D4' : '#3B82F6'}
+          color={active ? '#BEF264' : '#84CC16'}
+          emissive={active ? '#A3E635' : '#A3E635'}
           emissiveIntensity={active ? 2.1 : 1.5}
         />
       </mesh>
       <mesh ref={pulseRef} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.075, 0.115, 24]} />
         <meshBasicMaterial
-          color={active ? '#22D3EE' : '#3B82F6'}
+          color={active ? '#BEF264' : '#A3E635'}
           transparent
           opacity={active ? 0.9 : 0.55}
           side={THREE.DoubleSide}
@@ -1769,20 +1769,20 @@ function HotspotMarker({ hotspot, index, active, exploded, wireframe, onSelect }
           className={[
             'group flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-md backdrop-blur-md transition-all duration-200',
             active
-              ? 'scale-110 border-[#2563EB] bg-[#2563EB] text-white shadow-glow-cobalt'
+              ? 'scale-110 border-[#84CC16] bg-[#84CC16] text-white shadow-glow-cobalt'
               : wireframe
-                ? 'border-blue-400/55 bg-[#070B14]/90 text-cyan-200 hover:scale-105 hover:border-cyan-300'
-                : 'border-[#E2E8F0] bg-white/95 text-[#0F172A] hover:scale-105 hover:border-[#2563EB] hover:text-[#1D4ED8]',
+                ? 'border-[#A3E635]/55 bg-[#0B0F14]/90 text-[#D9F99D] hover:scale-105 hover:border-[#BEF264]'
+                : 'border-slate-200/80 bg-white/95 text-[#1E293B] hover:scale-105 hover:border-[#84CC16] hover:text-[#3F6212]',
           ].join(' ')}
         >
           <span
             className={[
               'flex h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] font-bold',
               active
-                ? 'bg-white text-[#2563EB]'
+                ? 'bg-white text-[#84CC16]'
                 : wireframe
-                  ? 'bg-blue-500/30 text-cyan-200'
-                  : 'bg-blue-50 text-[#2563EB]',
+                  ? 'bg-[#ECFCCB]0/30 text-[#D9F99D]'
+                  : 'bg-[#ECFCCB] text-[#84CC16]',
             ].join(' ')}
           >
             {index + 1}
@@ -2054,8 +2054,8 @@ export function Viewer3D({
       className={[
         'relative w-full overflow-hidden rounded-2xl border transition-colors duration-300',
         wireframe
-          ? 'border-blue-500/40 bg-gradient-to-br from-[#070B14] via-[#0B1224] to-[#070B14] shadow-lg'
-          : 'border-[#E2E8F0] bg-gradient-to-br from-[#EEF2F7] via-[#F4F7FB] to-[#F8FAFC] shadow-sm dark:border-[#1E293B] dark:from-[#0B1220] dark:via-[#0D1526] dark:to-[#070B14]',
+          ? 'border-[#A3E635]/40 bg-gradient-to-br from-[#0B0F14] via-[#101820] to-[#0B0F14] shadow-lg'
+          : 'border-slate-200/80 bg-gradient-to-br from-[#EEF2F7] via-[#F4F7FB] to-[#F8FAFC] shadow-sm dark:border-slate-800 dark:from-[#0B1220] dark:via-[#0D1526] dark:to-[#0B0F14]',
         className,
       ].join(' ')}
       style={{ height }}
@@ -2087,11 +2087,11 @@ export function Viewer3D({
             className={[
               'pointer-events-auto flex items-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-md shadow-sm',
               wireframe
-                ? 'border-blue-400/35 bg-[#070B14]/85 text-white'
-                : 'border-[#E2E8F0] bg-white/90 text-[#0F172A] dark:border-[#1E293B] dark:bg-[#0F172A]/90 dark:text-[#F8FAFC]',
+                ? 'border-[#A3E635]/40 bg-[#0B0F14]/85 text-white'
+                : 'border-slate-200/80 bg-white/90 text-[#1E293B] dark:border-slate-800 dark:bg-[#131A22]/90 dark:text-[#F8FAFC]',
             ].join(' ')}
           >
-            <ShieldCheck className={`h-3.5 w-3.5 ${wireframe ? 'text-[#22D3EE]' : 'text-[#2563EB] dark:text-[#3B82F6]'}`} />
+            <ShieldCheck className={`h-3.5 w-3.5 ${wireframe ? 'text-[#BEF264]' : 'text-[#84CC16] dark:text-[#A3E635]'}`} />
             <span className="text-xs font-semibold tracking-wide">{displayTitle}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -2099,8 +2099,8 @@ export function Viewer3D({
               className={[
                 'rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-md shadow-sm',
                 wireframe
-                  ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
-                  : 'border-blue-200 bg-blue-50/95 text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]',
+                  ? 'border-[#A3E635]/45 bg-[#A3E635]/15 text-[#D9F99D]'
+                  : 'border-[#D9F99D] bg-[#ECFCCB]/95 text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:text-[#BEF264]',
               ].join(' ')}
             >
               {customFileFormat
@@ -2110,7 +2110,7 @@ export function Viewer3D({
                   : 'Procedural CAD'}
             </span>
             {wireframe && (
-              <span className="rounded-full border border-blue-400/45 bg-blue-500/20 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-blue-200 backdrop-blur-md">
+              <span className="rounded-full border border-[#A3E635]/50 bg-[#A3E635]/20 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#ECFCCB] backdrop-blur-md">
                 CAD Wireframe
               </span>
             )}
@@ -2121,8 +2121,8 @@ export function Viewer3D({
       {/* WebGL Context Loss Guard */}
       {contextLost ? (
         <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-          <Box className="h-10 w-10 text-[#2563EB]" />
-          <p className={`text-sm font-medium ${wireframe ? 'text-slate-100' : 'text-[#0F172A] dark:text-[#F8FAFC]'}`}>
+          <Box className="h-10 w-10 text-[#84CC16]" />
+          <p className={`text-sm font-medium ${wireframe ? 'text-slate-100' : 'text-[#1E293B] dark:text-[#F8FAFC]'}`}>
             WebGL rendering context was paused.
           </p>
           <button
@@ -2168,19 +2168,19 @@ export function Viewer3D({
           <directionalLight
             position={[-4.5, 2.5, -3.5]}
             intensity={wireframe ? 0.75 : 0.6}
-            color={wireframe ? '#22D3EE' : '#BFDBFE'}
+            color={wireframe ? '#BEF264' : '#D9F99D'}
           />
           <pointLight
             position={[0, -2.5, 2.5]}
             intensity={wireframe ? 0.55 : 0.35}
-            color={wireframe ? '#3B82F6' : '#FFFFFF'}
+            color={wireframe ? '#A3E635' : '#FFFFFF'}
           />
 
           <Environment resolution={256} frames={1}>
             <Lightformer
               form="ring"
               intensity={1.6}
-              color="#DBEAFE"
+              color="#ECFCCB"
               position={[0, 6, 0]}
               rotation={[Math.PI / 2, 0, 0]}
               scale={10}
@@ -2196,7 +2196,7 @@ export function Viewer3D({
             <Lightformer
               form="rect"
               intensity={1.3}
-              color="#06B6D4"
+              color="#A3E635"
               position={[-6, 2, -2]}
               rotation={[0, Math.PI / 2, 0]}
               scale={[6, 3, 1]}
@@ -2204,7 +2204,7 @@ export function Viewer3D({
             <Lightformer
               form="rect"
               intensity={1.0}
-              color="#3B82F6"
+              color="#A3E635"
               position={[0, -3, 3]}
               rotation={[-Math.PI / 2, 0, 0]}
               scale={[8, 4, 1]}
@@ -2214,7 +2214,7 @@ export function Viewer3D({
           {/* Midnight Blueprint Floor Grid in CAD Wireframe Mode */}
           {wireframe && (
             <gridHelper
-              args={[8, 24, '#3B82F6', '#1E3A8A']}
+              args={[8, 24, '#A3E635', '#365314']}
               position={[0, -1.06, 0]}
             />
           )}
@@ -2303,17 +2303,17 @@ export function Viewer3D({
 
       {/* Authenticity Comparison Popover for Selected Hotspot */}
       {activeHotspot && (
-        <div className="absolute right-4 top-16 z-30 w-[min(320px,calc(100%-2rem))] rounded-2xl border border-[#E2E8F0] bg-white/95 p-4 shadow-xl shadow-slate-900/15 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/95">
+        <div className="absolute right-4 top-16 z-30 w-[min(320px,calc(100%-2rem))] rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-xl shadow-slate-900/15 backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2563EB] font-mono text-xs font-bold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#84CC16] font-mono text-xs font-bold text-white">
                 {activeHotspotIndex + 1}
               </span>
               <div>
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#2563EB] dark:text-[#22D3EE]">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#84CC16] dark:text-[#BEF264]">
                   Authenticity Zone
                 </p>
-                <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <h4 className="text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                   {activeHotspot.label}
                 </h4>
               </div>
@@ -2322,7 +2322,7 @@ export function Viewer3D({
               type="button"
               onClick={handleClosePopover}
               aria-label="Close hotspot popover"
-              className="rounded-lg p-1 text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
+              className="rounded-lg p-1 text-[#64748B] transition hover:bg-slate-100 hover:text-[#1E293B] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -2351,7 +2351,7 @@ export function Viewer3D({
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-[#1E293B]">
+          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
             <span className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
               [{activeHotspot.position.map((v) => v.toFixed(2)).join(', ')}]
             </span>
@@ -2361,7 +2361,7 @@ export function Viewer3D({
                   type="button"
                   onClick={() => handleStepHotspot(-1)}
                   aria-label="Previous hotspot"
-                  className="rounded-lg border border-[#E2E8F0] p-1 text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#1E293B] dark:text-[#94A3B8]"
+                  className="rounded-lg border border-slate-200/80 p-1 text-[#475569] hover:border-[#84CC16] hover:text-[#84CC16] dark:border-slate-800 dark:text-[#94A3B8]"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -2372,7 +2372,7 @@ export function Viewer3D({
                   type="button"
                   onClick={() => handleStepHotspot(1)}
                   aria-label="Next hotspot"
-                  className="rounded-lg border border-[#E2E8F0] p-1 text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#1E293B] dark:text-[#94A3B8]"
+                  className="rounded-lg border border-slate-200/80 p-1 text-[#475569] hover:border-[#84CC16] hover:text-[#84CC16] dark:border-slate-800 dark:text-[#94A3B8]"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
@@ -2388,8 +2388,8 @@ export function Viewer3D({
           className={[
             'absolute bottom-3.5 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-full border p-1.5 shadow-lg backdrop-blur-xl transition-colors',
             wireframe
-              ? 'border-blue-400/35 bg-[#070B14]/90'
-              : 'border-[#E2E8F0] bg-white/95 shadow-slate-900/10 dark:border-[#1E293B] dark:bg-[#0F172A]/95',
+              ? 'border-[#A3E635]/40 bg-[#0B0F14]/90'
+              : 'border-slate-200/80 bg-white/95 shadow-slate-900/10 dark:border-slate-800 dark:bg-[#131A22]/95',
           ].join(' ')}
         >
           <ToolbarButton
@@ -2420,15 +2420,15 @@ export function Viewer3D({
             icon={autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             label={autoRotate ? 'Pause' : 'Auto-Rotate'}
           />
-          <div className={`mx-0.5 hidden h-5 w-px sm:block ${wireframe ? 'bg-blue-500/30' : 'bg-slate-200 dark:bg-slate-700'}`} />
+          <div className={`mx-0.5 hidden h-5 w-px sm:block ${wireframe ? 'bg-[#ECFCCB]0/30' : 'bg-slate-200 dark:bg-slate-700'}`} />
           <button
             type="button"
             onClick={handleResetCamera}
             className={[
               'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition',
               wireframe
-                ? 'text-cyan-200 hover:bg-blue-500/20'
-                : 'text-[#475569] hover:bg-blue-50 hover:text-[#2563EB] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#22D3EE]',
+                ? 'text-[#D9F99D] hover:bg-[#A3E635]/20'
+                : 'text-[#475569] hover:bg-[#ECFCCB] hover:text-[#84CC16] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#BEF264]',
             ].join(' ')}
             title="Reset Camera"
           >
@@ -2444,11 +2444,11 @@ export function Viewer3D({
           className={[
             'pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] backdrop-blur-md',
             wireframe
-              ? 'border-blue-500/30 bg-[#070B14]/80 text-cyan-200'
-              : 'border-[#E2E8F0] bg-white/85 text-[#475569] dark:border-[#1E293B] dark:bg-[#0F172A]/85 dark:text-[#94A3B8]',
+              ? 'border-[#A3E635]/30 bg-[#0B0F14]/80 text-[#D9F99D]'
+              : 'border-slate-200/80 bg-white/85 text-[#475569] dark:border-slate-800 dark:bg-[#131A22]/85 dark:text-[#94A3B8]',
           ].join(' ')}
         >
-          <Compass className={`h-3 w-3 ${wireframe ? 'text-[#22D3EE]' : 'text-[#2563EB]'}`} />
+          <Compass className={`h-3 w-3 ${wireframe ? 'text-[#BEF264]' : 'text-[#84CC16]'}`} />
           <span>Drag to orbit · Scroll to zoom</span>
         </div>
       )}
@@ -2474,11 +2474,11 @@ function ToolbarButton({ active, wireframeStage, onClick, icon, label }: Toolbar
         'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-200',
         active
           ? wireframeStage
-            ? 'border-cyan-300/60 bg-blue-500/25 text-cyan-200'
-            : 'border-blue-200 bg-blue-50 text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/20 dark:text-[#22D3EE]'
+            ? 'border-[#BEF264]/60 bg-[#ECFCCB]0/25 text-[#D9F99D]'
+            : 'border-[#D9F99D] bg-[#ECFCCB] text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#A3E635]/20 dark:text-[#BEF264]'
           : wireframeStage
-            ? 'border-transparent text-blue-100/80 hover:bg-white/10 hover:text-white'
-            : 'border-transparent text-[#475569] hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]',
+            ? 'border-transparent text-[#ECFCCB]/80 hover:bg-white/10 hover:text-white'
+            : 'border-transparent text-[#475569] hover:bg-slate-100 hover:text-[#1E293B] dark:text-[#94A3B8] dark:hover:bg-[#1E293B] dark:hover:text-[#F8FAFC]',
       ].join(' ')}
     >
       {icon}

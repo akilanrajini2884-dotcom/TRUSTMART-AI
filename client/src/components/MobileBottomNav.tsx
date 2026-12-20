@@ -8,36 +8,11 @@ import {
 } from 'lucide-react';
 
 const MOBILE_NAV_ITEMS = [
-  {
-    label: 'Home',
-    to: '/',
-    icon: Home,
-    match: (p: string) => p === '/',
-  },
-  {
-    label: 'Product',
-    to: '/verify/product',
-    icon: Box,
-    match: (p: string) => p.startsWith('/verify/product'),
-  },
-  {
-    label: 'Certificate',
-    to: '/verify/certificate',
-    icon: FileSearch,
-    match: (p: string) => p.startsWith('/verify/certificate'),
-  },
-  {
-    label: 'QR/Serial',
-    to: '/verify/qr',
-    icon: QrCode,
-    match: (p: string) => p.startsWith('/verify/qr'),
-  },
-  {
-    label: 'Reports',
-    to: '/reports',
-    icon: FileCheck2,
-    match: (p: string) => p === '/reports' || p.startsWith('/report/'),
-  },
+  { label: 'Home', to: '/', icon: Home, match: (p: string) => p === '/' },
+  { label: 'Product', to: '/verify/product', icon: Box, match: (p: string) => p.startsWith('/verify/product') },
+  { label: 'Certificate', to: '/verify/certificate', icon: FileSearch, match: (p: string) => p.startsWith('/verify/certificate') },
+  { label: 'QR/Serial', to: '/verify/qr', icon: QrCode, match: (p: string) => p.startsWith('/verify/qr') },
+  { label: 'Reports', to: '/reports', icon: FileCheck2, match: (p: string) => p === '/reports' || p.startsWith('/report/') },
 ] as const;
 
 export function MobileBottomNav() {
@@ -46,7 +21,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-[#1E293B] dark:bg-[#0F172A]/95 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95 md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map(({ label, to, icon: Icon, match }) => {
@@ -59,18 +34,18 @@ export function MobileBottomNav() {
               className={[
                 'relative flex flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[10px] font-semibold transition-colors',
                 active
-                  ? 'text-[#2563EB] dark:text-[#22D3EE]'
-                  : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]',
+                  ? 'text-[#111827] dark:text-[#BEF264]'
+                  : 'text-[#64748B] hover:text-[#1E293B] dark:text-slate-400 dark:hover:text-[#F8FAFC]',
               ].join(' ')}
             >
               {active && (
-                <span className="absolute -top-1.5 h-0.5 w-8 rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4]" />
+                <span className="absolute -top-1.5 h-0.5 w-8 rounded-full bg-gradient-to-r from-[#C4F936] to-[#84CC16]" />
               )}
               <span
                 className={[
-                  'flex h-7 w-10 items-center justify-center rounded-full transition-colors',
+                  'flex h-7 w-11 items-center justify-center rounded-full transition-colors',
                   active
-                    ? 'bg-blue-50 text-[#2563EB] dark:bg-blue-500/20 dark:text-[#22D3EE]'
+                    ? 'bg-[#ECFCCB] text-[#111827] dark:bg-[#A3E635]/20 dark:text-[#BEF264]'
                     : 'bg-transparent',
                 ].join(' ')}
               >

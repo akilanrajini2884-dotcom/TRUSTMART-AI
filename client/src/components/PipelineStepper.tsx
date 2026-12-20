@@ -63,17 +63,17 @@ export function PipelineStepper({
   return (
     <div className="saas-card space-y-4 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
           Live 6-Step Verification Pipeline
         </span>
-        <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#1D4ED8] dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-[#60A5FA]">
+        <span className="rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#1D4ED8] dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#60A5FA]">
           {Math.max(0, Math.min(100, Math.round(progress)))}%
         </span>
       </div>
 
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-[#1E293B]">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-[#C4F936] to-[#84CC16] transition-all duration-300"
           style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
         />
       </div>
@@ -94,10 +94,10 @@ export function PipelineStepper({
                 isDone
                   ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10'
                   : isActive
-                    ? 'border-[#2563EB] bg-blue-50/80 shadow-sm dark:border-[#3B82F6] dark:bg-blue-500/15'
+                    ? 'border-[#84CC16] bg-[#ECFCCB]/85 shadow-sm dark:border-[#A3E635] dark:bg-[#A3E635]/15'
                     : isErr
                       ? 'border-rose-200 bg-rose-50/80 dark:border-rose-500/30 dark:bg-rose-500/10'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] dark:border-[#1E293B] dark:bg-[#070B14]',
+                      : 'border-slate-200/80 bg-[#F9FAFB] dark:border-slate-800 dark:bg-[#0B0F14]',
               ].join(' ')}
             >
               <div className="flex items-center justify-between gap-1.5">
@@ -107,14 +107,14 @@ export function PipelineStepper({
                 {isDone ? (
                   <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                 ) : isActive ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#65A30D] dark:text-[#A3E635]" />
                 ) : isErr ? (
                   <ShieldAlert className="h-4 w-4 text-[#EF4444]" />
                 ) : (
                   <Icon className="h-4 w-4 text-slate-400 dark:text-slate-600" />
                 )}
               </div>
-              <div className="mt-1.5 text-[11px] font-bold leading-tight text-[#0F172A] dark:text-[#F8FAFC]">
+              <div className="mt-1.5 text-[11px] font-bold leading-tight text-[#1E293B] dark:text-[#F8FAFC]">
                 {step.label}
               </div>
               <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[#64748B] dark:text-[#94A3B8]">

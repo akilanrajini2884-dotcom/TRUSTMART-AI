@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+﻿import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Layout } from './components/Layout';
@@ -27,7 +27,7 @@ const PassportPage = lazy(() =>
 function RouteLoader() {
   return (
     <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 text-[#64748B] dark:text-[#94A3B8]">
-      <Loader2 className="h-7 w-7 animate-spin text-[#2563EB] dark:text-[#22D3EE]" />
+      <Loader2 className="h-7 w-7 animate-spin text-[#65A30D] dark:text-[#A3E635]" />
       <span className="font-mono text-xs">Loading workspace…</span>
     </div>
   );

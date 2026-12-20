@@ -31,7 +31,7 @@ function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps
       <div className="min-w-0">
         <label
           htmlFor={id}
-          className="block cursor-pointer text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]"
+          className="block cursor-pointer text-xs font-semibold text-[#1E293B] dark:text-[#F8FAFC]"
         >
           {label}
         </label>
@@ -46,8 +46,8 @@ function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={[
-          'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/35',
-          checked ? 'bg-[#2563EB]' : 'bg-slate-300 dark:bg-slate-700',
+          'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#A3E635]/40',
+          checked ? 'bg-[#84CC16] dark:bg-[#A3E635]' : 'bg-slate-300 dark:bg-slate-700',
         ].join(' ')}
       >
         <span
@@ -145,18 +145,18 @@ export function SettingsDrawer() {
         aria-modal="true"
         aria-label="TRUSTMARK AI Settings"
         className={[
-          'relative flex h-full w-[320px] max-w-[90vw] flex-col border-r border-[#E2E8F0] bg-[#F8FAFC] shadow-2xl shadow-slate-950/20 transition-transform duration-300 ease-out dark:border-[#1E293B] dark:bg-[#070B14]',
+          'relative flex h-full w-[320px] max-w-[90vw] flex-col border-r border-slate-200/80 bg-[#F9FAFB] shadow-2xl shadow-slate-950/20 transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-[#0B0F14]',
           drawerOpen ? 'translate-x-0' : '-translate-x-full',
         ].join(' ')}
       >
         {/* Compact Top Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] dark:border-[#1E293B] dark:bg-[#0F172A]">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] dark:border-slate-800 dark:bg-[#131A22]">
           <div className="flex items-center gap-2.5">
             <span className="cobalt-icon-circle h-9 w-9 rounded-xl">
               <Settings className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              <h2 className="font-display text-sm font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                 Settings
               </h2>
               <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -168,7 +168,7 @@ export function SettingsDrawer() {
             type="button"
             onClick={closeDrawer}
             aria-label="Close settings drawer"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-slate-50 text-[#475569] transition hover:border-[#2563EB] hover:text-[#2563EB] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8] dark:hover:border-[#3B82F6] dark:hover:text-[#22D3EE]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-slate-50 text-[#475569] transition hover:border-[#84CC16] hover:text-[#65A30D] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8] dark:hover:border-[#A3E635] dark:hover:text-[#BEF264]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -177,18 +177,18 @@ export function SettingsDrawer() {
         {/* Scrollable Middle Preference Cards */}
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {/* Appearance */}
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#0F172A]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-[#131A22]">
             <div className="mb-2.5 flex items-center gap-2">
               {settings.theme === 'dark' ? (
-                <Moon className="h-3.5 w-3.5 text-[#22D3EE]" />
+                <Moon className="h-3.5 w-3.5 text-[#A3E635]" />
               ) : (
-                <Sun className="h-3.5 w-3.5 text-[#2563EB]" />
+                <Sun className="h-3.5 w-3.5 text-[#65A30D]" />
               )}
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 Appearance
               </h3>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 p-1 dark:border-[#1E293B] dark:bg-[#070B14]">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#0B0F14]">
               <button
                 type="button"
                 onClick={() => updateSetting('theme', 'light')}
@@ -208,7 +208,7 @@ export function SettingsDrawer() {
                 className={[
                   'inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition',
                   settings.theme === 'dark'
-                    ? 'bg-gradient-to-r from-[#2563EB] to-[#06B6D4] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#C4F936] to-[#A3E635] text-[#111827] shadow-sm'
                     : 'text-[#475569] hover:bg-white dark:text-[#94A3B8] dark:hover:bg-[#1E293B]',
                 ].join(' ')}
               >
@@ -219,21 +219,21 @@ export function SettingsDrawer() {
           </section>
 
           {/* AI Report Language */}
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#0F172A]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-[#131A22]">
             <div className="mb-2.5 flex items-center gap-2">
-              <Languages className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <Languages className="h-3.5 w-3.5 text-[#84CC16] dark:text-[#A3E635]" />
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 AI Report Language
               </h3>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E2E8F0] bg-slate-50 p-1 dark:border-[#1E293B] dark:bg-[#070B14]">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 p-1 dark:border-slate-800 dark:bg-[#0B0F14]">
               <button
                 type="button"
                 onClick={() => updateSetting('defaultLanguage', 'en')}
                 className={[
                   'rounded-lg py-1.5 text-xs font-semibold transition',
                   settings.defaultLanguage === 'en'
-                    ? 'bg-[#2563EB] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#D9F99D] to-[#BEF264] text-[#111827] shadow-sm'
                     : 'text-[#475569] hover:bg-white dark:text-[#94A3B8] dark:hover:bg-[#1E293B]',
                 ].join(' ')}
               >
@@ -245,7 +245,7 @@ export function SettingsDrawer() {
                 className={[
                   'rounded-lg py-1.5 text-xs font-semibold transition',
                   settings.defaultLanguage === 'ta'
-                    ? 'bg-[#2563EB] text-white shadow-sm'
+                    ? 'bg-gradient-to-r from-[#D9F99D] to-[#BEF264] text-[#111827] shadow-sm'
                     : 'text-[#475569] hover:bg-white dark:text-[#94A3B8] dark:hover:bg-[#1E293B]',
                 ].join(' ')}
               >
@@ -258,10 +258,10 @@ export function SettingsDrawer() {
           </section>
 
           {/* Privacy & Forensics */}
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#0F172A]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-[#131A22]">
             <div className="mb-2 flex items-center gap-2">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#84CC16] dark:text-[#A3E635]" />
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 Privacy &amp; Forensics
               </h3>
             </div>
@@ -284,10 +284,10 @@ export function SettingsDrawer() {
           </section>
 
           {/* 3D Studio Defaults */}
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#0F172A]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-[#131A22]">
             <div className="mb-2 flex items-center gap-2">
-              <Box className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <Box className="h-3.5 w-3.5 text-[#84CC16] dark:text-[#A3E635]" />
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 3D Studio Defaults
               </h3>
             </div>
@@ -310,10 +310,10 @@ export function SettingsDrawer() {
           </section>
 
           {/* Demo Mode */}
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm dark:border-[#1E293B] dark:bg-[#0F172A]">
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-[#131A22]">
             <div className="mb-2 flex items-center gap-2">
-              <FlaskConical className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
+              <FlaskConical className="h-3.5 w-3.5 text-[#84CC16] dark:text-[#A3E635]" />
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
                 Demo Mode
               </h3>
             </div>
@@ -328,12 +328,12 @@ export function SettingsDrawer() {
         </div>
 
         {/* Sticky Bottom Action Footer (Safe-Area Padded) */}
-        <div className="shrink-0 space-y-2 border-t border-[#E2E8F0] bg-white px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 dark:border-[#1E293B] dark:bg-[#0F172A]">
+        <div className="shrink-0 space-y-2 border-t border-slate-200/80 bg-white px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 dark:border-slate-800 dark:bg-[#131A22]">
           <button
             type="button"
             onClick={() => void handleInstallClick()}
             disabled={isPwaInstalled}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] px-3.5 py-2.5 text-xs font-bold text-white shadow-glow-cobalt transition hover:from-[#1D4ED8] hover:to-[#0891B2] disabled:cursor-default disabled:from-emerald-500 disabled:to-emerald-600 disabled:shadow-none"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C4F936] to-[#A3E635] px-3.5 py-2.5 text-xs font-bold text-[#111827] shadow-[0_10px_24px_-6px_rgba(163,230,53,0.65)] transition hover:brightness-95 disabled:cursor-default disabled:from-emerald-500 disabled:to-emerald-600 disabled:text-white disabled:shadow-none"
           >
             {isPwaInstalled ? (
               <>
@@ -359,7 +359,7 @@ export function SettingsDrawer() {
               'flex w-full items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition',
               confirmClear
                 ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300'
-                : 'border-[#E2E8F0] bg-slate-50 text-[#475569] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8] dark:hover:border-rose-500/40 dark:hover:text-rose-300',
+                : 'border-slate-200/80 bg-slate-50 text-[#475569] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8] dark:hover:border-rose-500/40 dark:hover:text-rose-300',
             ].join(' ')}
           >
             {clearDone ? (
@@ -380,7 +380,7 @@ export function SettingsDrawer() {
           <button
             type="button"
             onClick={handleReset}
-            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition hover:border-[#2563EB]/40 hover:bg-blue-50 hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8] dark:hover:border-[#3B82F6]/40 dark:hover:bg-blue-500/15 dark:hover:text-[#60A5FA]"
+            className="flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] transition hover:border-[#84CC16]/60 hover:bg-[#ECFCCB] hover:text-[#111827] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8] dark:hover:border-[#A3E635]/50 dark:hover:bg-[#ECFCCB]0/15 dark:hover:text-[#BEF264]"
           >
             {resetDone ? (
               <>

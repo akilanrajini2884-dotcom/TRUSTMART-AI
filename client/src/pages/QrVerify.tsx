@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+﻿import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -211,10 +211,10 @@ export function QrVerify() {
     <div className="space-y-6 pb-10">
       <div>
         <span className="cobalt-pill">
-          <QrCode className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#22D3EE]" />
+          <QrCode className="h-3.5 w-3.5 text-[#65A30D] dark:text-[#A3E635]" />
           <span>Universal QR · Link · IMEI · GS1 · Certificate</span>
         </span>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
           Universal QR &amp; Serial Verification
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
@@ -229,7 +229,7 @@ export function QrVerify() {
           <form onSubmit={handleSubmit} className="saas-card space-y-4 p-5 sm:p-6">
             <label
               htmlFor="universal-qr-input"
-              className="block text-xs font-bold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]"
+              className="block text-xs font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]"
             >
               Paste ANY QR Text, Link, IMEI, Barcode, or Serial
             </label>
@@ -268,14 +268,14 @@ export function QrVerify() {
                   onClick={() => void startCameraScan()}
                   className="saas-btn-secondary py-2.5"
                 >
-                  <Camera className="h-4 w-4 text-[#2563EB] dark:text-[#22D3EE]" />
+                  <Camera className="h-4 w-4 text-[#65A30D] dark:text-[#A3E635]" />
                   <span>Scan Camera</span>
                 </button>
               )}
             </div>
 
             {loading && statusMsg && (
-              <p className="font-mono text-[11px] font-semibold text-[#2563EB] dark:text-[#22D3EE]">
+              <p className="font-mono text-[11px] font-semibold text-[#65A30D] dark:text-[#A3E635]">
                 {statusMsg}
               </p>
             )}
@@ -287,7 +287,7 @@ export function QrVerify() {
             )}
 
             {scanning && (
-              <div className="overflow-hidden rounded-2xl border border-[#2563EB]/40 bg-black">
+              <div className="overflow-hidden rounded-2xl border border-[#84CC16]/40 bg-black">
                 <video ref={videoRef} playsInline muted className="h-52 w-full object-cover" />
               </div>
             )}
@@ -314,7 +314,7 @@ export function QrVerify() {
                     setInlineMrp('');
                     void runVerify(s.code);
                   }}
-                  className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-semibold text-[#334155] transition hover:border-[#2563EB] hover:bg-blue-50 hover:text-[#1D4ED8] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-slate-300 dark:hover:border-[#3B82F6] dark:hover:text-[#22D3EE]"
+                  className="rounded-full border border-slate-200/80 bg-[#F9FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#334155] transition hover:border-[#84CC16] hover:bg-[#ECFCCB] hover:text-[#111827] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-slate-300 dark:hover:border-[#A3E635] dark:hover:text-[#BEF264]"
                 >
                   {s.label}
                 </button>
@@ -351,7 +351,7 @@ export function QrVerify() {
                     <span className="cobalt-pill py-0.5 font-mono text-[10px]">
                       {parsed.detectedType.replace(/_/g, ' ')}
                     </span>
-                    <span className="rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-[#1E293B] dark:bg-[#070B14] dark:text-[#94A3B8]">
+                    <span className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#475569] dark:border-slate-800 dark:bg-[#0B0F14] dark:text-[#94A3B8]">
                       {parsed.platformOrBrand}
                     </span>
                   </div>
@@ -380,23 +380,23 @@ export function QrVerify() {
               </div>
 
               {/* Extracted Intelligence Grid */}
-              <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs dark:border-[#1E293B] dark:bg-[#070B14] sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-slate-200/80 bg-[#F9FAFB] p-4 text-xs dark:border-slate-800 dark:bg-[#0B0F14] sm:grid-cols-2">
                 <div>
                   <span className="font-mono text-[10px] uppercase text-[#64748B]">Detected Type</span>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                     {parsed.detectedType.replace(/_/g, ' ')}
                   </div>
                 </div>
                 <div>
                   <span className="font-mono text-[10px] uppercase text-[#64748B]">Platform / Brand</span>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                     {parsed.platformOrBrand}
                   </div>
                 </div>
                 {parsed.extracted.productTitle && (
                   <div className="sm:col-span-2">
                     <span className="font-mono text-[10px] uppercase text-[#64748B]">Extracted Product Name</span>
-                    <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                       {parsed.extracted.productTitle}
                     </div>
                   </div>
@@ -410,7 +410,7 @@ export function QrVerify() {
                           ? 'Amazon ASIN'
                           : 'Identifier / Code'}
                     </span>
-                    <div className="break-all font-mono font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                    <div className="break-all font-mono font-bold text-[#3F6212] dark:text-[#BEF264]">
                       {[parsed.extracted.pid, parsed.extracted.asin, parsed.extracted.itemId]
                         .filter(Boolean)
                         .join(' · ')}
@@ -420,7 +420,7 @@ export function QrVerify() {
                 {parsed.extracted.countryPrefix && (
                   <div>
                     <span className="font-mono text-[10px] uppercase text-[#64748B]">GS1 Origin Prefix</span>
-                    <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                       {parsed.extracted.countryPrefix}
                     </div>
                   </div>
@@ -428,21 +428,21 @@ export function QrVerify() {
                 {parsed.extracted.upiVpa && (
                   <div>
                     <span className="font-mono text-[10px] uppercase text-[#64748B]">UPI Payee / VPA</span>
-                    <div className="break-all font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <div className="break-all font-mono font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                       {parsed.extracted.upiPayee} ({parsed.extracted.upiVpa})
                     </div>
                   </div>
                 )}
                 <div className="sm:col-span-2">
                   <span className="font-mono text-[10px] uppercase text-[#64748B]">Database Match Status</span>
-                  <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{parsed.dbMatchLabel}</div>
+                  <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">{parsed.dbMatchLabel}</div>
                 </div>
               </div>
 
               {/* Inline Quick Price vs MRP Check for Marketplace & Share Short-Links */}
               {parsed.isMarketplaceLink && (
-                <div className="space-y-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                <div className="space-y-2.5 rounded-2xl border border-[#D9F99D] bg-[#ECFCCB]/70 p-4 dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/10">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#3F6212] dark:text-[#BEF264]">
                     <IndianRupee className="h-3.5 w-3.5" />
                     <span>Quick Seller Price vs MRP Check (Detect Fake Deep Discounts)</span>
                   </div>
@@ -475,14 +475,14 @@ export function QrVerify() {
               )}
 
               {/* Point-by-Point Score Breakdown (+/-) */}
-              <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-[#1E293B]">
+              <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
                 <h3 className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
                   Score Breakdown (+ / − Points)
                 </h3>
                 {parsed.scoreBreakdown.map((r, i) => (
                   <div
                     key={i}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-xs dark:border-[#1E293B] dark:bg-[#070B14]"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F9FAFB] p-2.5 text-xs dark:border-slate-800 dark:bg-[#0B0F14]"
                   >
                     <div className="flex items-start gap-2">
                       {r.impact > 0 ? (
@@ -493,7 +493,7 @@ export function QrVerify() {
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
                       )}
                       <div>
-                        <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{r.rule}</div>
+                        <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">{r.rule}</div>
                         <div className="text-[#475569] dark:text-[#94A3B8]">{r.detail}</div>
                       </div>
                     </div>
@@ -514,7 +514,7 @@ export function QrVerify() {
               <div className="cobalt-icon-circle mb-3 h-14 w-14">
                 <QrCode className="h-7 w-7" />
               </div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              <h2 className="font-display text-lg font-bold text-[#1E293B] dark:text-[#F8FAFC]">
                 Paste Any Marketplace Link, IMEI, Barcode, or Cert ID
               </h2>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">

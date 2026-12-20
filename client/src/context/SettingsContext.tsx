@@ -113,7 +113,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.remove('theme-dark');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#070B14' : '#2563EB');
+      themeMeta.setAttribute('content', isDark ? '#0B0F14' : '#A3E635');
     }
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));

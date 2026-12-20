@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { AlertTriangle, HelpCircle, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { VerificationStatus } from '../services/api';
 
@@ -157,7 +157,7 @@ export function TrustGauge({
               N/A
             </div>
           ) : (
-            <div className="flex items-baseline gap-0.5 font-display text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            <div className="flex items-baseline gap-0.5 font-display text-5xl font-extrabold tracking-tight text-[#1E293B] dark:text-[#F8FAFC]">
               <span>{animatedValue}</span>
               <span className={`text-xl font-bold ${meta.textClass}`}>%</span>
             </div>
