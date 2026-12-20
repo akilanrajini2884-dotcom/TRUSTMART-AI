@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -17,8 +17,56 @@ import {
   Zap,
 } from 'lucide-react';
 import { TrustGauge } from '../components/TrustGauge';
-import { Viewer3D } from '../components/Viewer3D';
 import { useSettings } from '../context/SettingsContext';
+
+// Lazy-load Three.js Viewer3D ONLY on desktop (>=768px) — zero WebGL/Three.js download on mobile!
+const LazyViewer3D = lazy(() =>
+  import('../components/Viewer3D').then((m) => ({ default: m.Viewer3D })),
+);
+
+/** Crisp zero-lag CSS/SVG 3D Electric Lime Shield graphic shown on mobile hero (<768px). */
+function MobileHeroShield() {
+  return (
+    <div className="relative flex h-[240px] w-full items-center justify-center overflow-hidden rounded-[24px] bg-gradient-to-br from-[#F9FAFB] via-[#ECFCCB]/60 to-[#F1F5F9] dark:from-[#0B0F14] dark:via-[#131A22] dark:to-[#0B0F14]">
+      <div className="absolute h-44 w-44 animate-[spin_18s_linear_infinite] rounded-full border-2 border-dashed border-[#A3E635]/60" />
+      <div className="absolute h-40 w-40 rounded-full bg-[radial-gradient(circle,rgba(190,242,100,0.45),transparent_70%)] dark:bg-[radial-gradient(circle,rgba(163,230,53,0.28),transparent_70%)]" />
+      <svg
+        width="124"
+        height="124"
+        viewBox="0 0 120 120"
+        fill="none"
+        className="relative drop-shadow-[0_16px_28px_rgba(132,204,22,0.45)] transition-transform duration-500"
+        aria-label="TRUSTMARK AI 3D Shield"
+      >
+        <path
+          d="M60 8L104 32V74C104 92 84 106 60 114C36 106 16 92 16 74V32L60 8Z"
+          fill="#1E293B"
+        />
+        <path
+          d="M60 16L96 36V71C96 86 79 98 60 105C41 98 24 86 24 71V36L60 16Z"
+          fill="url(#limeShieldGrad)"
+        />
+        <path
+          d="M42 61L54 73L80 46"
+          stroke="#111827"
+          strokeWidth="8.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <defs>
+          <linearGradient id="limeShieldGrad" x1="24" y1="16" x2="96" y2="105" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#D9F99D" />
+            <stop offset="0.55" stopColor="#A3E635" />
+            <stop offset="1" stopColor="#84CC16" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span className="absolute bottom-3 rounded-full border border-[#D9F99D] bg-white/95 px-3 py-1 font-mono text-[10px] font-bold text-[#111827] shadow-sm dark:border-[#A3E635]/30 dark:bg-[#131A22] dark:text-[#BEF264]">
+        3D Studio Ready · Tap Product
+      </span>
+    </div>
+  );
+}
 import {
   extractApiError,
   fetchStats,
@@ -96,6 +144,18 @@ export function Home() {
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkResult, setLinkResult] = useState<VerifyWebsiteLinkResponse | null>(null);
 
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
   useEffect(() => {
     let active = true;
     const load = () => {
@@ -136,10 +196,10 @@ export function Home() {
   return (
     <div className="space-y-10 pb-10">
       {/* 3DVERSE PEARL WHITE & ELECTRIC LIME HERO */}
-      <section className="relative overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 p-6 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.09)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95 sm:p-10 lg:p-12">
-        {/* Ambient Electric Lime Glow Orbs */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-[#BEF264]/45 blur-3xl dark:bg-[#A3E635]/15" />
-        <div className="pointer-events-none absolute left-1/3 top-1/2 h-56 w-56 rounded-full bg-[#ECFCCB]/70 blur-3xl dark:bg-[#84CC16]/10" />
+      <section className="relative overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/95 p-6 shadow-[0_14px_40px_-16px_rgba(15,23,42,0.08)] md:bg-white/90 md:backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22] sm:p-10 lg:p-12">
+        {/* Ambient Electric Lime Glow Orbs (Desktop only for 60fps mobile) */}
+        <div className="pointer-events-none absolute -right-16 -top-16 hidden h-72 w-72 rounded-full bg-[#BEF264]/45 blur-3xl dark:bg-[#A3E635]/15 md:block" />
+        <div className="pointer-events-none absolute left-1/3 top-1/2 hidden h-56 w-56 rounded-full bg-[#ECFCCB]/70 blur-3xl dark:bg-[#84CC16]/10 md:block" />
 
         {/* Architectural Bottom-Left Deep Charcoal & Electric Lime Wave Ribbon */}
         <svg
@@ -207,18 +267,24 @@ export function Home() {
             </div>
           </div>
 
-          {/* Right Hero Stage: Floating 3D Trust Shield with Luminous Lime Orbital Ring */}
+          {/* Right Hero Stage: Lightweight CSS/SVG Shield on mobile (<768px), lazy Three.js on desktop */}
           <div className="relative lg:col-span-6">
-            <div className="pointer-events-none absolute inset-4 rounded-full border-2 border-[#A3E635]/55 blur-[0.5px] dark:border-[#A3E635]/40" />
-            <div className="relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-gradient-to-br from-[#F8FAFC] to-[#F1F5F9] p-2 shadow-[0_20px_50px_-20px_rgba(132,204,22,0.32)] dark:border-slate-800 dark:from-[#0B0F14] dark:to-[#131A22]">
-              <Viewer3D
-                modelType="shield"
-                height="310px"
-                compact
-                showHotspots={false}
-                showControls={false}
-                title="TRUSTMARK 3D Trust Shield"
-              />
+            <div className="pointer-events-none absolute inset-4 hidden rounded-full border-2 border-[#A3E635]/55 blur-[0.5px] dark:border-[#A3E635]/40 md:block" />
+            <div className="relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-gradient-to-br from-[#F8FAFC] to-[#F1F5F9] p-2 shadow-[0_16px_40px_-18px_rgba(132,204,22,0.3)] dark:border-slate-800 dark:from-[#0B0F14] dark:to-[#131A22]">
+              {isDesktop ? (
+                <Suspense fallback={<MobileHeroShield />}>
+                  <LazyViewer3D
+                    modelType="shield"
+                    height="310px"
+                    compact
+                    showHotspots={false}
+                    showControls={false}
+                    title="TRUSTMARK 3D Trust Shield"
+                  />
+                </Suspense>
+              ) : (
+                <MobileHeroShield />
+              )}
             </div>
           </div>
         </div>

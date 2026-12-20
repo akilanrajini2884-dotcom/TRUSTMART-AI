@@ -55,7 +55,19 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globIgnores: [
+          '**/*tfjs*',
+          '**/*tensorflow*',
+          '**/*mobilenet*',
+          '**/*tf-vision*',
+          '**/*tesseract*',
+          '**/*three*',
+          '**/*jspdf*',
+          '**/*pdf*',
+          '**/*html2canvas*',
+          '**/*decode*',
+        ],
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
       },
     }),
   ],
@@ -79,6 +91,17 @@ export default defineConfig({
             id.includes('node_modules/@react-three')
           ) {
             return 'three-vendor';
+          }
+          if (
+            id.includes('node_modules/jspdf') ||
+            id.includes('node_modules/html2canvas') ||
+            id.includes('node_modules/dompurify') ||
+            id.includes('node_modules/canvg') ||
+            id.includes('node_modules/rgbcolor') ||
+            id.includes('node_modules/svg-pathdata') ||
+            id.includes('node_modules/stackblur-canvas')
+          ) {
+            return 'jspdf-vendor';
           }
           if (
             id.includes('node_modules/react/') ||

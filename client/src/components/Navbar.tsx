@@ -64,7 +64,7 @@ export function Navbar() {
   const passportActive = pathname.startsWith('/passport');
 
   return (
-    <header className="sticky top-0 z-50 select-none border-b border-slate-200/70 bg-[#F9FAFB]/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#0B0F14]/85">
+    <header className="sticky top-0 z-50 select-none border-b border-slate-200/70 bg-[#F9FAFB]/95 pt-[env(safe-area-inset-top)] md:bg-[#F9FAFB]/85 md:backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#0B0F14]/95 md:dark:bg-[#0B0F14]/85">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Left: Settings Gear (ALWAYS first) + Geometric Brand Logo on Desktop */}
         <div className="flex min-w-0 items-center gap-2.5">

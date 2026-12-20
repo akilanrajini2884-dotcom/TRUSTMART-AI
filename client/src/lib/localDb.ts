@@ -548,13 +548,57 @@ function buildInitialPassports(): DigitalPassportRecord[] {
   ];
 }
 
+const IDB_TIMEOUT_MS = 1500;
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+let seedPromise: Promise<void> | null = null;
+let seedDone = false;
+let memoryReports: VerificationLogRecord[] | null = null;
+let memoryPassports: DigitalPassportRecord[] | null = null;
+
+function withTimeout<T>(promise: Promise<T>, fallback: T, ms = IDB_TIMEOUT_MS): Promise<T> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(fallback);
+      }
+    }, ms);
+    promise
+      .then((value) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(value);
+        }
+      })
+      .catch(() => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(fallback);
+        }
+      });
+  });
+}
 
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   if (dbPromise) return dbPromise;
 
   dbPromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = (db: IDBDatabase | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(db);
+    };
+
+    const timer = setTimeout(() => {
+      finish(null);
+    }, IDB_TIMEOUT_MS);
+
     try {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
@@ -589,67 +633,123 @@ function openDb(): Promise<IDBDatabase | null> {
           pps.createIndex('issuedAt', 'verifiedAt', { unique: false });
         }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        if (settled) {
+          req.result.close();
+          return;
+        }
+        finish(req.result);
+      };
+      req.onerror = () => finish(null);
+      req.onblocked = () => finish(null);
     } catch {
-      resolve(null);
+      finish(null);
     }
   });
   return dbPromise;
 }
 
-async function ensureSeeded(db: IDBDatabase): Promise<void> {
-  const prodCount = await new Promise<number>((resolve) => {
-    const tx = db.transaction(STORE_PRODUCTS, 'readonly');
-    const req = tx.objectStore(STORE_PRODUCTS).count();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(0);
+function ensureSeeded(db: IDBDatabase): Promise<void> {
+  if (seedDone) return Promise.resolve();
+  if (seedPromise) return seedPromise;
+
+  const task = (async () => {
+    const prodCount = await withTimeout(
+      new Promise<number>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_PRODUCTS, 'readonly');
+          const req = tx.objectStore(STORE_PRODUCTS).count();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(0);
+        } catch {
+          resolve(0);
+        }
+      }),
+      0,
+    );
+
+    if (prodCount < SEEDED_PRODUCTS.length) {
+      await withTimeout(
+        new Promise<void>((resolve) => {
+          try {
+            const tx = db.transaction([STORE_PRODUCTS, STORE_CERTIFICATES], 'readwrite');
+            const pStore = tx.objectStore(STORE_PRODUCTS);
+            const cStore = tx.objectStore(STORE_CERTIFICATES);
+            SEEDED_PRODUCTS.forEach((p) => pStore.put(p));
+            SEEDED_CERTIFICATES.forEach((c) => cStore.put(c));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        }),
+        undefined,
+      );
+    }
+
+    const reportCount = await withTimeout(
+      new Promise<number>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readonly');
+          const req = tx.objectStore(STORE_REPORTS).count();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(0);
+        } catch {
+          resolve(0);
+        }
+      }),
+      0,
+    );
+
+    if (reportCount === 0) {
+      await withTimeout(
+        new Promise<void>((resolve) => {
+          try {
+            const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
+            const rStore = tx.objectStore(STORE_REPORTS);
+            const ppStore = tx.objectStore(STORE_PASSPORTS);
+            buildInitialReports().forEach((r) => rStore.put(r));
+            buildInitialPassports().forEach((p) => ppStore.put(p));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch {
+            resolve();
+          }
+        }),
+        undefined,
+      );
+    }
+
+    seedDone = true;
+  })();
+
+  seedPromise = withTimeout(task, undefined, IDB_TIMEOUT_MS).finally(() => {
+    if (!seedDone) seedPromise = null;
   });
-
-  if (prodCount < SEEDED_PRODUCTS.length) {
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction([STORE_PRODUCTS, STORE_CERTIFICATES], 'readwrite');
-      const pStore = tx.objectStore(STORE_PRODUCTS);
-      const cStore = tx.objectStore(STORE_CERTIFICATES);
-      SEEDED_PRODUCTS.forEach((p) => pStore.put(p));
-      SEEDED_CERTIFICATES.forEach((c) => cStore.put(c));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  }
-
-  const reportCount = await new Promise<number>((resolve) => {
-    const tx = db.transaction(STORE_REPORTS, 'readonly');
-    const req = tx.objectStore(STORE_REPORTS).count();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(0);
-  });
-
-  if (reportCount === 0) {
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
-      const rStore = tx.objectStore(STORE_REPORTS);
-      const ppStore = tx.objectStore(STORE_PASSPORTS);
-      buildInitialReports().forEach((r) => rStore.put(r));
-      buildInitialPassports().forEach((p) => ppStore.put(p));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  }
+  return seedPromise;
 }
 
 function readFallback<T>(key: string): T[] {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T[]) : [];
+    if (raw) return JSON.parse(raw) as T[];
   } catch {
-    return [];
+    // Ignore storage access errors (private browsing / restricted WebView)
   }
+  if (key === FALLBACK_REPORTS_KEY && memoryReports) return memoryReports as unknown as T[];
+  if (key === FALLBACK_PASSPORTS_KEY && memoryPassports) return memoryPassports as unknown as T[];
+  return [];
 }
 
 function writeFallback<T>(key: string, items: T[]): void {
+  const sliced = items.slice(0, 30);
+  if (key === FALLBACK_REPORTS_KEY) {
+    memoryReports = sliced as unknown as VerificationLogRecord[];
+  } else if (key === FALLBACK_PASSPORTS_KEY) {
+    memoryPassports = sliced as unknown as DigitalPassportRecord[];
+  }
   try {
-    localStorage.setItem(key, JSON.stringify(items.slice(0, 30)));
+    localStorage.setItem(key, JSON.stringify(sliced));
   } catch {
     // Ignore storage quota restrictions
   }
@@ -661,39 +761,26 @@ function notifyDbUpdated(): void {
   }
 }
 
+/** Kick off IndexedDB seeding asynchronously without blocking initial UI render. */
+function warmDbInBackground(): void {
+  if (seedDone) return;
+  void openDb().then((db) => {
+    if (db) void ensureSeeded(db);
+  });
+}
+
 export async function listTrustedProducts(): Promise<RichProductRecord[]> {
   if (productsCache) return productsCache;
-  const db = await openDb();
-  if (db) {
-    await ensureSeeded(db);
-    const items = await new Promise<RichProductRecord[]>((resolve) => {
-      const tx = db.transaction(STORE_PRODUCTS, 'readonly');
-      const req = tx.objectStore(STORE_PRODUCTS).getAll();
-      req.onsuccess = () => resolve((req.result as RichProductRecord[]) ?? []);
-      req.onerror = () => resolve([]);
-    });
-    productsCache = items.length > 0 ? items : SEEDED_PRODUCTS;
-    return productsCache;
-  }
+  // Return seeded catalog immediately so mobile screens never stall waiting on IndexedDB
   productsCache = SEEDED_PRODUCTS;
+  warmDbInBackground();
   return productsCache;
 }
 
 export async function listTrustedCertificates(): Promise<TrustedCertificateRecord[]> {
   if (certsCache) return certsCache;
-  const db = await openDb();
-  if (db) {
-    await ensureSeeded(db);
-    const items = await new Promise<TrustedCertificateRecord[]>((resolve) => {
-      const tx = db.transaction(STORE_CERTIFICATES, 'readonly');
-      const req = tx.objectStore(STORE_CERTIFICATES).getAll();
-      req.onsuccess = () => resolve((req.result as TrustedCertificateRecord[]) ?? []);
-      req.onerror = () => resolve([]);
-    });
-    certsCache = items.length > 0 ? items : SEEDED_CERTIFICATES;
-    return certsCache;
-  }
   certsCache = SEEDED_CERTIFICATES;
+  warmDbInBackground();
   return certsCache;
 }
 
@@ -760,13 +847,22 @@ export async function saveLocalReport(report: VerificationLogRecord): Promise<Ve
   reportCache.set(report.id, report);
   const db = await openDb();
   if (db) {
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_REPORTS, 'readwrite');
-      tx.objectStore(STORE_REPORTS).put(report);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  } else {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readwrite');
+          tx.objectStore(STORE_REPORTS).put(report);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
+  }
+  // Also mirror to lightweight fallback when DB is unavailable
+  if (!db) {
     const list = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY).filter(
       (r) => r.id !== report.id,
     );
@@ -784,15 +880,25 @@ export async function listLocalReports(params?: {
   const db = await openDb();
   if (db) {
     await ensureSeeded(db);
-    reports = await new Promise<VerificationLogRecord[]>((resolve) => {
-      const tx = db.transaction(STORE_REPORTS, 'readonly');
-      const req = tx.objectStore(STORE_REPORTS).getAll();
-      req.onsuccess = () => resolve((req.result as VerificationLogRecord[]) ?? []);
-      req.onerror = () => resolve([]);
-    });
-  } else {
-    reports = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
-    if (reports.length === 0) {
+    reports = await withTimeout(
+      new Promise<VerificationLogRecord[]>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readonly');
+          const req = tx.objectStore(STORE_REPORTS).getAll();
+          req.onsuccess = () => resolve((req.result as VerificationLogRecord[]) ?? []);
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      }),
+      [],
+    );
+  }
+  if (!db || reports.length === 0) {
+    const fallback = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
+    if (fallback.length > 0) {
+      reports = fallback;
+    } else if (!db) {
       reports = buildInitialReports();
       writeFallback(FALLBACK_REPORTS_KEY, reports);
     }
@@ -832,12 +938,19 @@ export async function getLocalReport(id: string): Promise<VerificationLogRecord 
   const db = await openDb();
   if (db) {
     await ensureSeeded(db);
-    const found = await new Promise<VerificationLogRecord | null>((resolve) => {
-      const tx = db.transaction(STORE_REPORTS, 'readonly');
-      const req = tx.objectStore(STORE_REPORTS).get(cleanId);
-      req.onsuccess = () => resolve((req.result as VerificationLogRecord) ?? null);
-      req.onerror = () => resolve(null);
-    });
+    const found = await withTimeout(
+      new Promise<VerificationLogRecord | null>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readonly');
+          const req = tx.objectStore(STORE_REPORTS).get(cleanId);
+          req.onsuccess = () => resolve((req.result as VerificationLogRecord) ?? null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      }),
+      null,
+    );
     if (found) {
       const passports = await listLocalPassports();
       const enriched = { ...found, passports: passports.filter((p) => p.reportId === found.id) };
@@ -857,12 +970,19 @@ export async function saveLocalPassport(
   passportCache.set(passport.passportHash, passport);
   const db = await openDb();
   if (db) {
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction(STORE_PASSPORTS, 'readwrite');
-      tx.objectStore(STORE_PASSPORTS).put(passport);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_PASSPORTS, 'readwrite');
+          tx.objectStore(STORE_PASSPORTS).put(passport);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
   } else {
     const list = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY).filter(
       (p) => p.passportHash !== passport.passportHash,
@@ -878,15 +998,25 @@ export async function listLocalPassports(): Promise<DigitalPassportRecord[]> {
   const db = await openDb();
   if (db) {
     await ensureSeeded(db);
-    list = await new Promise<DigitalPassportRecord[]>((resolve) => {
-      const tx = db.transaction(STORE_PASSPORTS, 'readonly');
-      const req = tx.objectStore(STORE_PASSPORTS).getAll();
-      req.onsuccess = () => resolve((req.result as DigitalPassportRecord[]) ?? []);
-      req.onerror = () => resolve([]);
-    });
-  } else {
-    list = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY);
-    if (list.length === 0) {
+    list = await withTimeout(
+      new Promise<DigitalPassportRecord[]>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_PASSPORTS, 'readonly');
+          const req = tx.objectStore(STORE_PASSPORTS).getAll();
+          req.onsuccess = () => resolve((req.result as DigitalPassportRecord[]) ?? []);
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      }),
+      [],
+    );
+  }
+  if (!db || list.length === 0) {
+    const fallback = readFallback<DigitalPassportRecord>(FALLBACK_PASSPORTS_KEY);
+    if (fallback.length > 0) {
+      list = fallback;
+    } else if (!db) {
       list = buildInitialPassports();
       writeFallback(FALLBACK_PASSPORTS_KEY, list);
     }

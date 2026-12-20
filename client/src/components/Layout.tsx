@@ -17,7 +17,7 @@ export function Layout({ children }: LayoutProps) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 md:pb-8 lg:px-8">
         {children}
       </main>
-      <footer className="mb-16 border-t border-slate-200/70 bg-white/80 py-6 backdrop-blur-sm dark:border-slate-800 dark:bg-[#0B0F14]/85 md:mb-0">
+      <footer className="mb-16 border-t border-slate-200/70 bg-white/95 py-6 md:bg-white/80 md:backdrop-blur-sm dark:border-slate-800 dark:bg-[#0B0F14] md:dark:bg-[#0B0F14]/85 md:mb-0">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-[#64748B] dark:text-slate-400 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#1E293B] text-[#A3E635]">

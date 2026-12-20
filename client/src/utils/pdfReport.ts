@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import type { VerificationLogRecord } from '../services/api';
 
 function safeText(text: string): string {
@@ -26,27 +25,29 @@ function getStatusRgb(status: string): [number, number, number] {
   return [100, 116, 139];
 }
 
-function ensureSpace(doc: jsPDF, y: number, needed: number): number {
-  if (y + needed > doc.internal.pageSize.getHeight() - 18) {
-    doc.addPage();
-    return 20;
-  }
-  return y;
-}
-
-export function downloadFullVerificationPdf(report: VerificationLogRecord): void {
+export async function downloadFullVerificationPdf(report: VerificationLogRecord): Promise<void> {
+  // True on-demand dynamic import — jsPDF is NEVER downloaded on initial page load
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const maxWidth = pageWidth - 28;
   const statusRgb = getStatusRgb(report.status);
 
+  const ensureSpace = (y: number, needed: number): number => {
+    if (y + needed > doc.internal.pageSize.getHeight() - 18) {
+      doc.addPage();
+      return 20;
+    }
+    return y;
+  };
+
   // Header
-  doc.setFillColor(15, 23, 42);
+  doc.setFillColor(17, 24, 39);
   doc.rect(0, 0, pageWidth, 34, 'F');
-  doc.setFillColor(37, 99, 235);
+  doc.setFillColor(163, 230, 53);
   doc.rect(0, 34, pageWidth, 2, 'F');
 
-  doc.setTextColor(34, 211, 238);
+  doc.setTextColor(190, 242, 100);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.text('TRUSTMARK AI — DIGITAL TRUST PLATFORM', 14, 12);
@@ -64,7 +65,9 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
   doc.setTextColor(...statusRgb);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(`${report.trustScore}%`, pageWidth - 33, 17, { align: 'center' });
+  doc.text(report.status === 'UNABLE_TO_VERIFY' ? 'N/A' : `${report.trustScore}%`, pageWidth - 33, 17, {
+    align: 'center',
+  });
   doc.setTextColor(248, 250, 252);
   doc.setFontSize(6.5);
   doc.text(report.status.replace(/_/g, ' '), pageWidth - 33, 23, { align: 'center' });
@@ -72,7 +75,7 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
   let y = 44;
 
   // Summary block
-  doc.setFillColor(248, 250, 252);
+  doc.setFillColor(249, 250, 251);
   doc.setDrawColor(226, 232, 240);
   doc.roundedRect(14, y, maxWidth, 30, 2, 2, 'FD');
 
@@ -85,7 +88,7 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(17, 24, 39);
   doc.text(report.id.slice(0, 30), 18, y + 12);
   doc.text(report.type, 92, y + 12);
   doc.text(safeText(formatDate(report.createdAt)), 132, y + 12);
@@ -98,11 +101,11 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(17, 24, 39);
   doc.text(safeText(report.inputName).slice(0, 42), 18, y + 25);
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.5);
-  doc.setTextColor(29, 78, 216);
+  doc.setTextColor(101, 163, 13);
   doc.text((report.inputHash || 'N/A').slice(0, 64), 92, y + 25);
 
   y += 38;
@@ -110,7 +113,7 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
   // Explanation
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(17, 24, 39);
   doc.text('Executive Summary', 14, y);
   y += 6;
   doc.setFont('helvetica', 'normal');
@@ -133,17 +136,17 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
   }
 
   // Findings
-  y = ensureSpace(doc, y, 20);
+  y = ensureSpace(y, 20);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
+  doc.setTextColor(17, 24, 39);
   doc.text('Forensic Findings', 14, y);
   y += 6;
 
   for (const f of report.findings) {
     const line = `[${f.status.toUpperCase()}] ${safeText(f.label)}: ${safeText(f.detail)}`;
     const lines = doc.splitTextToSize(line, maxWidth - 4) as string[];
-    y = ensureSpace(doc, y, lines.length * 4.5 + 3);
+    y = ensureSpace(y, lines.length * 4.5 + 3);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     if (f.status === 'pass') doc.setTextColor(4, 120, 87);
@@ -153,13 +156,12 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
     y += lines.length * 4.5 + 2;
   }
 
-  // Reasons & Suggestions
   const writeList = (title: string, items: string[]) => {
     if (!items.length) return;
-    y = ensureSpace(doc, y + 4, 18);
+    y = ensureSpace(y + 4, 18);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
-    doc.setTextColor(15, 23, 42);
+    doc.setTextColor(17, 24, 39);
     doc.text(title, 14, y);
     y += 5.5;
     doc.setFont('helvetica', 'normal');
@@ -167,7 +169,7 @@ export function downloadFullVerificationPdf(report: VerificationLogRecord): void
     doc.setTextColor(51, 65, 85);
     for (const item of items) {
       const lines = doc.splitTextToSize(`• ${safeText(item)}`, maxWidth - 4) as string[];
-      y = ensureSpace(doc, y, lines.length * 4.5 + 2);
+      y = ensureSpace(y, lines.length * 4.5 + 2);
       doc.text(lines, 16, y);
       y += lines.length * 4.5 + 1.5;
     }

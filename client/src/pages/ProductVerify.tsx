@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -22,13 +22,16 @@ import {
   createInitialPipeline,
 } from '../components/PipelineStepper';
 import { TrustGauge } from '../components/TrustGauge';
-import {
-  Viewer3D,
-  type CustomModelFormat,
-  type ExtractedModelStats,
-  type ModelSnapshotPayload,
-  type ViewerModelType,
+import type {
+  CustomModelFormat,
+  ExtractedModelStats,
+  ModelSnapshotPayload,
+  ViewerModelType,
 } from '../components/Viewer3D';
+
+const LazyViewer3D = lazy(() =>
+  import('../components/Viewer3D').then((m) => ({ default: m.Viewer3D })),
+);
 import { useSettings } from '../context/SettingsContext';
 import {
   extractApiError,
@@ -224,20 +227,29 @@ export function ProductVerify() {
       {/* Live 3D WebGL Preview (auto-renders custom uploaded 3D model or selected reference) */}
       {(custom3dFormat && previewUrl) || selectedProduct ? (
         <div className="saas-card p-4">
-          <Viewer3D
-            modelType={resolveViewerModelType(selectedProduct)}
-            model3dUrl={custom3dFormat ? previewUrl : null}
-            customFileFormat={custom3dFormat}
-            onSnapshot={custom3dFormat ? handleModelSnapshot : undefined}
-            showHotspots={custom3dFormat ? false : settings.showHotspots}
-            autoRotate={settings.autoRotate3D}
-            height="360px"
-            title={
-              custom3dFormat && file
-                ? `${file.name} (${custom3dFormat.toUpperCase()} Live Snapshot)`
-                : `${selectedProduct?.brand} ${selectedProduct?.name} — 3D Reference`
+          <Suspense
+            fallback={
+              <div className="flex h-[360px] flex-col items-center justify-center gap-2 rounded-2xl bg-[#F9FAFB] text-xs font-medium text-[#64748B] dark:bg-[#0B0F14] dark:text-slate-400">
+                <Loader2 className="h-6 w-6 animate-spin text-[#84CC16]" />
+                <span>Loading 3D Studio…</span>
+              </div>
             }
-          />
+          >
+            <LazyViewer3D
+              modelType={resolveViewerModelType(selectedProduct)}
+              model3dUrl={custom3dFormat ? previewUrl : null}
+              customFileFormat={custom3dFormat}
+              onSnapshot={custom3dFormat ? handleModelSnapshot : undefined}
+              showHotspots={custom3dFormat ? false : settings.showHotspots}
+              autoRotate={settings.autoRotate3D}
+              height="360px"
+              title={
+                custom3dFormat && file
+                  ? `${file.name} (${custom3dFormat.toUpperCase()} Live Snapshot)`
+                  : `${selectedProduct?.brand} ${selectedProduct?.name} — 3D Reference`
+              }
+            />
+          </Suspense>
           {meshStats && (
             <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-mono">
               <span className="cobalt-pill py-0.5">Meshes: {meshStats.meshes}</span>

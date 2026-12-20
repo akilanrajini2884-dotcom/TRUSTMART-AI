@@ -21,7 +21,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur-xl dark:border-slate-800 dark:bg-[#131A22]/95 md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-slate-200/80 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] dark:border-slate-800 dark:bg-[#131A22] md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
         {MOBILE_NAV_ITEMS.map(({ label, to, icon: Icon, match }) => {

@@ -112,8 +112,8 @@ export function ReportPage() {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      // Seamless client-side jsPDF fallback if server PDF stream is unavailable
-      downloadFullVerificationPdf(report);
+      // Seamless client-side lazy jsPDF fallback if server PDF stream is unavailable
+      await downloadFullVerificationPdf(report);
     } finally {
       setDownloadingPdf(false);
     }
