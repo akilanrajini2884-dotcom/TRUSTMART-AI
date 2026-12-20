@@ -144,16 +144,28 @@ export function Home() {
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkResult, setLinkResult] = useState<VerifyWebsiteLinkResponse | null>(null);
 
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : false,
-  );
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    try {
+      return (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(min-width: 768px)').matches
+      );
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    try {
+      const mq = window.matchMedia('(min-width: 768px)');
+      const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => mq.removeEventListener?.('change', onChange);
+    } catch {
+      return undefined;
+    }
   }, []);
 
   useEffect(() => {

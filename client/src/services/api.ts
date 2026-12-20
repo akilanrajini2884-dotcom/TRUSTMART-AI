@@ -410,13 +410,17 @@ export async function verifyQrSerial(payload: {
 
   const reportId = generateUniqueReportId('qr');
   const createdAt = new Date().toISOString();
-  const digestBuf =
-    typeof crypto !== 'undefined' && crypto.subtle
-      ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))
-      : null;
-  const inputHash = digestBuf
-    ? Array.from(new Uint8Array(digestBuf)).map((b) => b.toString(16).padStart(2, '0')).join('')
-    : code.slice(0, 64);
+  let inputHash = code.slice(0, 64);
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+      const digestBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+      inputHash = Array.from(new Uint8Array(digestBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fall back safely on restricted mobile WebViews or non-HTTPS origins.
+  }
 
   const report: VerificationLogRecord = {
     id: reportId,

@@ -11,14 +11,144 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <title>TRUSTMARK AI — Verify Authenticity. Detect Fraud. Build Digital Trust.</title>
+    <style>
+      @keyframes tm-spin { to { transform: rotate(360deg); } }
+      #tm-boot-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #F9FAFB;
+        color: #1E293B;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      #tm-boot-spinner {
+        width: 28px;
+        height: 28px;
+        margin-top: 18px;
+        border: 3px solid #D9F99D;
+        border-top-color: #65A30D;
+        border-radius: 50%;
+        animation: tm-spin 0.75s linear infinite;
+      }
+      #tm-boot-error {
+        display: none;
+        max-width: 380px;
+        margin-top: 20px;
+        padding: 18px 20px;
+        border-radius: 20px;
+        border: 1px solid #FECDD3;
+        background: #FFFFFF;
+        box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+      }
+      #tm-boot-error-msg {
+        margin: 8px 0 14px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #F8FAFC;
+        color: #475569;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        word-break: break-word;
+      }
+      #tm-boot-reset-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #C4F936, #A3E635);
+        color: #111827;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
     <script>
       window.__pwaDeferredPrompt = null;
-      window.addEventListener('beforeinstallprompt', (e) => {
+      window.__tmBooted = false;
+      window.__tmBootError = null;
+      window.__tmShowBootError = function (msg) {
+        if (window.__tmBooted) return;
+        var box = document.getElementById('tm-boot-error');
+        var text = document.getElementById('tm-boot-error-msg');
+        var spin = document.getElementById('tm-boot-spinner');
+        var sub = document.getElementById('tm-boot-status');
+        if (box && text) {
+          text.textContent = String(msg || 'Unknown boot error');
+          box.style.display = 'block';
+          if (spin) spin.style.display = 'none';
+          if (sub) sub.textContent = 'Boot interrupted';
+        }
+      };
+      window.__tmResetCacheAndReload = function () {
+        var btn = document.getElementById('tm-boot-reset-btn');
+        if (btn) btn.textContent = 'Resetting…';
+        var done = false;
+        var go = function () {
+          if (done) return;
+          done = true;
+          try { sessionStorage.removeItem('trustmark_preload_reload_ts'); } catch (e) {}
+          var sep = window.location.search ? '&' : '?';
+          window.location.replace(window.location.pathname + window.location.search + sep + 'fresh=' + Date.now() + window.location.hash);
+        };
+        setTimeout(go, 1500);
+        try {
+          var tasks = [];
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            tasks.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              })
+            );
+          }
+          if (window.caches && caches.keys) {
+            tasks.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              })
+            );
+          }
+          Promise.all(tasks).then(go, go);
+        } catch (e) {
+          go();
+        }
+      };
+      window.addEventListener('error', function (ev) {
+        if (window.__tmBooted) return;
+        var msg = (ev && ev.message) || '';
+        if (!msg && ev && ev.target && ev.target.src) {
+          msg = 'Failed to load asset: ' + ev.target.src;
+        }
+        if (msg && !window.__tmBootError) {
+          window.__tmBootError = msg;
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (ev) {
+        if (window.__tmBooted) return;
+        var r = ev && ev.reason;
+        var msg = r ? (r.message || String(r)) : 'Unhandled promise rejection during startup';
+        if (!window.__tmBootError) {
+          window.__tmBootError = msg;
+        }
+      });
+      setTimeout(function () {
+        if (window.__tmBooted) return;
+        window.__tmShowBootError(
+          window.__tmBootError || 'App did not finish loading within 4 seconds. Tap below to clear stale cache and reload.'
+        );
+      }, 4000);
+      window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         window.__pwaDeferredPrompt = e;
         window.dispatchEvent(new Event('pwa-install-available'));
       });
-      window.addEventListener('appinstalled', () => {
+      window.addEventListener('appinstalled', function () {
         window.__pwaDeferredPrompt = null;
         window.dispatchEvent(new Event('pwa-installed'));
       });
@@ -31,7 +161,27 @@
     />
   </head>
   <body class="bg-[#F9FAFB] text-[#1E293B] antialiased selection:bg-[#ECFCCB] selection:text-[#111827] dark:bg-[#0B0F14] dark:text-[#F8FAFC] dark:selection:bg-[#A3E635]/30 dark:selection:text-[#ECFCCB]">
-    <div id="root"></div>
+    <div id="root">
+      <div id="tm-boot-shell" role="status" aria-live="polite">
+        <svg width="56" height="56" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M20 2.5L35 11.2V28.8L20 37.5L5 28.8V11.2L20 2.5Z" fill="#1E293B" />
+          <path d="M20 6L31.8 12.8V27.2L20 34L8.2 27.2V12.8L20 6Z" fill="#A3E635" />
+          <path d="M14.2 20.5L18.2 24.4L26.2 15.6" stroke="#111827" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div style="margin-top:14px;font-size:20px;font-weight:800;letter-spacing:-0.02em;">
+          TRUSTMARK <span style="color:#84CC16;">AI</span>
+        </div>
+        <div id="tm-boot-status" style="margin-top:6px;font-size:13px;color:#64748B;">Loading…</div>
+        <div id="tm-boot-spinner"></div>
+        <div id="tm-boot-error">
+          <div style="font-size:14px;font-weight:700;color:#BE123C;">Unable to finish loading</div>
+          <div id="tm-boot-error-msg"></div>
+          <button id="tm-boot-reset-btn" type="button" onclick="window.__tmResetCacheAndReload && window.__tmResetCacheAndReload()">
+            Clear Cache &amp; Reload
+          </button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

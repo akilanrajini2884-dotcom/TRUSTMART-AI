@@ -3,9 +3,11 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  base: '/',
   plugins: [
     react(),
     VitePWA({
+      selfDestroying: false,
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: [
@@ -52,69 +54,15 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
-        globIgnores: [
-          '**/*tfjs*',
-          '**/*tensorflow*',
-          '**/*mobilenet*',
-          '**/*tf-vision*',
-          '**/*tesseract*',
-          '**/*three*',
-          '**/*jspdf*',
-          '**/*pdf*',
-          '**/*html2canvas*',
-          '**/*decode*',
-        ],
-        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+        // Never hijack HTML navigation or precache JS chunks — mobile/desktop always loads live code.
+        navigateFallback: null,
+        globPatterns: ['manifest.webmanifest', '*.png', '*.svg'],
       },
     }),
   ],
   resolve: {
     alias: {
       '@': '/src',
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/@tensorflow') || id.includes('node_modules/@tensorflow-models')) {
-            return 'tf-vision-vendor';
-          }
-          if (id.includes('node_modules/tesseract.js')) {
-            return 'tesseract-vendor';
-          }
-          if (
-            id.includes('node_modules/three') ||
-            id.includes('node_modules/@react-three')
-          ) {
-            return 'three-vendor';
-          }
-          if (
-            id.includes('node_modules/jspdf') ||
-            id.includes('node_modules/html2canvas') ||
-            id.includes('node_modules/dompurify') ||
-            id.includes('node_modules/canvg') ||
-            id.includes('node_modules/rgbcolor') ||
-            id.includes('node_modules/svg-pathdata') ||
-            id.includes('node_modules/stackblur-canvas')
-          ) {
-            return 'jspdf-vendor';
-          }
-          if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/react-router-dom/')
-          ) {
-            return 'react-vendor';
-          }
-          if (id.includes('node_modules/lucide-react')) {
-            return 'icons-vendor';
-          }
-        },
-      },
     },
   },
   server: {

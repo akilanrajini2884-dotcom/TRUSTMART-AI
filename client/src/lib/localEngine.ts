@@ -623,11 +623,15 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
 
 async function computeSha256Hex(input: ArrayBuffer | string): Promise<string> {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(hashBuf))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+      const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fall back to deterministic hash on restricted mobile WebViews or non-HTTPS origins.
   }
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;

@@ -4,10 +4,16 @@ export type InstallPlatform = 'in-app' | 'ios' | 'android-chrome' | 'desktop';
 
 function detectStandalone(): boolean {
   if (typeof window === 'undefined') return false;
-  const mediaMatch = window.matchMedia?.('(display-mode: standalone)').matches;
-  const iosStandalone =
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return Boolean(mediaMatch || iosStandalone);
+  try {
+    const mediaMatch =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches;
+    const iosStandalone =
+      (window.navigator as Navigator & { standalone?: boolean })?.standalone === true;
+    return Boolean(mediaMatch || iosStandalone);
+  } catch {
+    return false;
+  }
 }
 
 function detectPlatform(): InstallPlatform {
@@ -62,8 +68,15 @@ export function usePWAInstall(): UsePWAInstallResult {
       setCanPromptNative(true);
     };
 
-    const mql = window.matchMedia?.('(display-mode: standalone)');
-    mql?.addEventListener?.('change', syncState);
+    let mql: MediaQueryList | null = null;
+    try {
+      mql = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(display-mode: standalone)')
+        : null;
+      mql?.addEventListener?.('change', syncState);
+    } catch {
+      mql = null;
+    }
 
     window.addEventListener('pwa-install-available', handleAvailable);
     window.addEventListener('pwa-installed', handleInstalled);
