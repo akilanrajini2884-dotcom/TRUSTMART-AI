@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma';
 import { checkAiEngineHealth } from '../services/aiEngine';
+import { safeResolveUrl } from '../services/urlResolver';
 import { certificatesRouter } from './certificates';
 import { passportRouter } from './passport';
 import { productsRouter } from './products';
@@ -80,6 +81,23 @@ apiRouter.get('/', (_req, res) => {
     version: '2.0.0',
     tagline: 'Verify Authenticity. Detect Fraud. Build Digital Trust.',
   });
+});
+
+// POST /api/resolve-url — SSRF-safe redirect resolver for Flipkart / Amazon share links
+apiRouter.post('/resolve-url', async (req, res) => {
+  const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+  if (!rawUrl) {
+    res.status(400).json({ error: 'url field is required.' });
+    return;
+  }
+  try {
+    const info = await safeResolveUrl(rawUrl);
+    res.json(info);
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Unable to resolve URL safely.',
+    });
+  }
 });
 
 apiRouter.use('/products', productsRouter);

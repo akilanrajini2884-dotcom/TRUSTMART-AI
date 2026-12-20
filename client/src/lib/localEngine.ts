@@ -899,29 +899,37 @@ export async function localVerifyCertificate(
   const certNumberInput = String(formData.get('certNumber') || '').trim();
 
   const buffer = await file.arrayBuffer();
-  const sha256 = await computeSha256Hex(buffer);
-  const rawLatin1 = decodeLatin1Slice(buffer);
-  const editingTools = scanEditingTools(rawLatin1);
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-  emitStep(scanId, 1, 'Upload', 15, `Loaded "${file.name}" (${Math.round(file.size / 1024)} KB).`, onProgress);
+  emitStep(scanId, 1, 'Upload', 15, `Loaded "${file.name}" (${Math.round(file.size / 1024)} KB). Hashing & scanning bytes in parallel…`, onProgress);
 
-  // Render image or embedded PDF page to Canvas
-  let srcImg: HTMLImageElement | null = null;
-  let objUrl: string | null = null;
-  try {
-    if (isPdf) {
-      const emb = extractEmbeddedJpeg(buffer);
-      if (emb) {
-        objUrl = URL.createObjectURL(emb);
-        srcImg = await loadImg(objUrl);
+  // Parallel Stage A: SHA-256 + binary editor scan + image decode
+  const [sha256, rawLatin1, srcImg] = await Promise.all([
+    computeSha256Hex(buffer),
+    Promise.resolve(decodeLatin1Slice(buffer)),
+    (async (): Promise<HTMLImageElement | null> => {
+      try {
+        if (isPdf) {
+          const emb = extractEmbeddedJpeg(buffer);
+          if (!emb) return null;
+          const u = URL.createObjectURL(emb);
+          try {
+            return await loadImg(u);
+          } finally {
+            URL.revokeObjectURL(u);
+          }
+        }
+        const u = URL.createObjectURL(file);
+        try {
+          return await loadImg(u);
+        } finally {
+          URL.revokeObjectURL(u);
+        }
+      } catch {
+        return null;
       }
-    } else {
-      objUrl = URL.createObjectURL(file);
-      srcImg = await loadImg(objUrl);
-    }
-  } catch {
-    srcImg = null;
-  }
+    })(),
+  ]);
+  const editingTools = scanEditingTools(rawLatin1);
 
   const origW = srcImg ? srcImg.naturalWidth || srcImg.width : 760;
   const origH = srcImg ? srcImg.naturalHeight || srcImg.height : 520;
@@ -937,7 +945,6 @@ export async function localVerifyCertificate(
   ctx.fillRect(0, 0, cw, ch);
   if (srcImg) {
     ctx.drawImage(srcImg, 0, 0, cw, ch);
-    if (objUrl) URL.revokeObjectURL(objUrl);
   } else {
     ctx.fillStyle = '#0F172A';
     ctx.font = 'bold 20px sans-serif';
@@ -949,12 +956,14 @@ export async function localVerifyCertificate(
 
   const previewBase64 = canvas.toDataURL('image/jpeg', 0.88);
   const maskedPreviewBase64 = maskPii ? buildMaskedPreview(canvas) : null;
-  const pixels = await measureCanvasPixels(canvas);
-  emitStep(scanId, 2, 'Data Processing', 32, 'Running pixel brightness & lazy Tesseract OCR check…', onProgress);
+  emitStep(scanId, 2, 'Data Processing', 34, 'Running pixel scan & lazy Tesseract OCR in parallel…', onProgress);
 
-  // Lazy OCR (or PDF text stream fallback)
+  // Parallel Stage B: Canvas brightness metrics + lazy OCR
   const pdfPrintable = isPdf ? rawLatin1.replace(/[^\x20-\x7E\r\n]/g, ' ') : '';
-  const ocrText = srcImg ? await runLazyOcr(canvas, pdfPrintable) : pdfPrintable.slice(0, 2000);
+  const [pixels, ocrText] = await Promise.all([
+    measureCanvasPixels(canvas),
+    srcImg ? runLazyOcr(canvas, pdfPrintable) : Promise.resolve(pdfPrintable.slice(0, 2000)),
+  ]);
 
   // Registry lookup
   const haystack = `${certNumberInput} ${file.name} ${ocrText}`.toUpperCase();
@@ -1128,48 +1137,56 @@ export async function localVerifyProductImage(
     : null;
 
   const buffer = await file.arrayBuffer();
-  const sha256 = await computeSha256Hex(buffer);
-  const rawLatin1 = decodeLatin1Slice(buffer);
+  emitStep(scanId, 1, 'Upload', 18, `Loaded "${file.name}" (${Math.round(file.size / 1024)} KB). Hashing & decoding in parallel…`, onProgress);
+
+  // Parallel Stage A: SHA-256 + raw byte scan + image/snapshot load
+  const [sha256, rawLatin1, loadedVisual] = await Promise.all([
+    computeSha256Hex(buffer),
+    Promise.resolve(decodeLatin1Slice(buffer)),
+    (async () => {
+      let src = snapshotDataUrl || '';
+      let rev: string | null = null;
+      if (!src && file.type.startsWith('image/')) {
+        rev = URL.createObjectURL(file);
+        src = rev;
+      }
+      if (!src) return { imgEl: null as HTMLImageElement | null, width: 0, height: 0, sharpness: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
+      try {
+        const el = await loadImg(src);
+        const w = el.naturalWidth || el.width;
+        const h = el.naturalHeight || el.height;
+        const scale = Math.min(1, 640 / Math.max(1, w, h));
+        const c = document.createElement('canvas');
+        c.width = Math.max(64, Math.round(w * scale));
+        c.height = Math.max(64, Math.round(h * scale));
+        c.getContext('2d')!.drawImage(el, 0, 0, c.width, c.height);
+        const px = await measureCanvasPixels(c);
+        return {
+          imgEl: el,
+          width: w,
+          height: h,
+          sharpness: px.sharpness,
+          darkPixelRatio: px.darkPixelRatio,
+          preview: snapshotDataUrl || c.toDataURL('image/jpeg', 0.86),
+        };
+      } catch {
+        return { imgEl: null, width: 0, height: 0, sharpness: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
+      } finally {
+        if (rev) URL.revokeObjectURL(rev);
+      }
+    })(),
+  ]);
   const editingTools = scanEditingTools(rawLatin1);
-  emitStep(scanId, 1, 'Upload', 18, `Loaded "${file.name}" (${Math.round(file.size / 1024)} KB).`, onProgress);
+  const { imgEl, width, height, sharpness, darkPixelRatio, preview: previewBase64 } = loadedVisual;
 
-  // Load real photo OR captured 3D WebGL snapshot onto a canvas for MobileNet classification
-  let imgSrc = snapshotDataUrl || '';
-  let revokeUrl: string | null = null;
-  if (!imgSrc && file.type.startsWith('image/')) {
-    revokeUrl = URL.createObjectURL(file);
-    imgSrc = revokeUrl;
-  }
-
-  let imgEl: HTMLImageElement | null = null;
-  let width = 0;
-  let height = 0;
-  let sharpness = 0;
-  let darkPixelRatio = 0;
-  let previewBase64: string | null = snapshotDataUrl || null;
-
-  if (imgSrc) {
-    try {
-      imgEl = await loadImg(imgSrc);
-      width = imgEl.naturalWidth || imgEl.width;
-      height = imgEl.naturalHeight || imgEl.height;
-      const scale = Math.min(1, 640 / Math.max(1, width, height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(64, Math.round(width * scale));
-      c.height = Math.max(64, Math.round(height * scale));
-      c.getContext('2d')!.drawImage(imgEl, 0, 0, c.width, c.height);
-      const px = await measureCanvasPixels(c);
-      sharpness = px.sharpness;
-      darkPixelRatio = px.darkPixelRatio;
-      if (!previewBase64) previewBase64 = c.toDataURL('image/jpeg', 0.86);
-    } catch {
-      imgEl = null;
-    } finally {
-      if (revokeUrl) URL.revokeObjectURL(revokeUrl);
-    }
-  }
-
-  emitStep(scanId, 2, 'Data Processing', 38, 'Running lazy MobileNet v2 object identification…', onProgress);
+  emitStep(
+    scanId,
+    2,
+    'Data Processing',
+    40,
+    meshStats ? 'Identifying 3D object with Vision AI…' : 'Identifying product with MobileNet v2…',
+    onProgress,
+  );
   const classification = imgEl
     ? await classifyVisualElement(imgEl)
     : {

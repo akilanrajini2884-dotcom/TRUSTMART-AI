@@ -8,23 +8,24 @@ import {
   withRemoteFallback,
 } from '../lib/apiClient';
 import {
-  SEEDED_CERTIFICATES,
-  SEEDED_PRODUCTS,
   getLocalPassport,
   getLocalReport,
   getLocalStats,
   listLocalPassports,
   listLocalReports,
+  listTrustedCertificates,
+  listTrustedProducts,
   saveLocalPassport,
   saveLocalReport,
 } from '../lib/localDb';
 import {
+  generateUniqueReportId,
   localCreatePassport,
   localVerifyCertificate,
   localVerifyProductImage,
-  localVerifyQrSerial,
   localVerifyWebsiteLink,
 } from '../lib/localEngine';
+import { parseAndVerifyQrSerial, type UniversalParseResult } from '../lib/qrSerialEngine';
 import type { LinkAuditInput, LinkAuditResult } from '../lib/linkAuditor';
 
 export { API_BASE_URL, API_ORIGIN, WS_BASE_URL };
@@ -198,6 +199,17 @@ export interface VerifyQrSerialResponse {
   matchedProduct: TrustedProductRecord | null;
   matchedCertificate: TrustedCertificateRecord | null;
   passport: DigitalPassportRecord | null;
+  parsed?: UniversalParseResult;
+}
+
+export interface ResolvedUrlResult {
+  resolvedUrl: string;
+  domain: string;
+  title: string | null;
+  ogImage: string | null;
+  extractedId: string | null;
+  isOfficialMarketplace: boolean;
+  redirectCount: number;
 }
 
 export interface PassportResponse {
@@ -276,7 +288,7 @@ export async function fetchProducts(): Promise<TrustedProductRecord[]> {
       });
       return res.data.products;
     },
-    async () => SEEDED_PRODUCTS,
+    listTrustedProducts,
   );
 }
 
@@ -289,8 +301,18 @@ export async function fetchCertificates(): Promise<TrustedCertificateRecord[]> {
       );
       return res.data.certificates;
     },
-    async () => SEEDED_CERTIFICATES,
+    listTrustedCertificates,
   );
+}
+
+export async function resolveShortUrl(url: string): Promise<ResolvedUrlResult | null> {
+  if (!hasRemoteBackend()) return null;
+  try {
+    const res = await remoteApi.post<ResolvedUrlResult>('/resolve-url', { url }, { timeout: 3000 });
+    return res.data;
+  } catch {
+    return null;
+  }
 }
 
 export async function verifyWebsiteLink(
@@ -356,18 +378,108 @@ export async function verifyCertificateFile(
 export async function verifyQrSerial(payload: {
   code: string;
   type?: 'AUTO' | 'PRODUCT' | 'CERTIFICATE';
+  listedPrice?: number;
+  mrp?: number;
   scanId?: string;
   socketId?: string;
 }): Promise<VerifyQrSerialResponse> {
-  return withRemoteFallback(
-    async () => {
-      const res = await remoteApi.post<VerifyQrSerialResponse>('/verify/qr-serial', payload);
-      await saveLocalReport(res.data.report);
-      if (res.data.passport) await saveLocalPassport(res.data.passport);
-      return res.data;
+  const code = payload.code.trim();
+  const scanId = payload.scanId || generateUniqueReportId('qr');
+
+  // Parallel: load cached IndexedDB products + certificates + optional server short-link resolution
+  const isLikelyShortLink = /(dl\.flipkart\.com|fkrt\.it|fkrt\.co|amzn\.in|amzn\.to|a\.co)/i.test(code);
+  const [products, certs, resolved] = await Promise.all([
+    listTrustedProducts(),
+    listTrustedCertificates(),
+    isLikelyShortLink ? resolveShortUrl(code) : Promise.resolve(null),
+  ]);
+
+  const parsed = parseAndVerifyQrSerial(code, {
+    listedPrice: payload.listedPrice,
+    mrp: payload.mrp,
+    resolvedMeta: resolved
+      ? {
+          resolvedUrl: resolved.resolvedUrl,
+          title: resolved.title ?? undefined,
+          extractedId: resolved.extractedId ?? undefined,
+        }
+      : undefined,
+    products,
+    certificates: certs,
+  });
+
+  const reportId = generateUniqueReportId('qr');
+  const createdAt = new Date().toISOString();
+  const digestBuf =
+    typeof crypto !== 'undefined' && crypto.subtle
+      ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))
+      : null;
+  const inputHash = digestBuf
+    ? Array.from(new Uint8Array(digestBuf)).map((b) => b.toString(16).padStart(2, '0')).join('')
+    : code.slice(0, 64);
+
+  const report: VerificationLogRecord = {
+    id: reportId,
+    type: 'QR_SERIAL',
+    inputName: parsed.extracted.productTitle
+      ? `${parsed.platformOrBrand}: ${parsed.extracted.productTitle}`
+      : parsed.verdictHeadline.replace(/[✓✗⚠]/g, '').trim(),
+    inputHash,
+    trustScore: parsed.trustScore,
+    status: parsed.status,
+    tamperScore: parsed.status === 'HIGH_RISK' ? 75 : parsed.status === 'SUSPICIOUS' ? 35 : 4,
+    qrValid: parsed.status === 'VERIFIED',
+    matchedRecordId: parsed.matchedProduct?.id ?? parsed.matchedCertificate?.id ?? null,
+    findings: parsed.findings,
+    reasons: parsed.reasons,
+    suggestions: parsed.suggestions,
+    explanationEn: parsed.explanationEn,
+    explanationTa: parsed.explanationTa,
+    elaHeatmapBase64: null,
+    previewBase64: null,
+    metadataJson: {
+      scanId,
+      rawInput: code,
+      detectedType: parsed.detectedType,
+      verdictHeadline: parsed.verdictHeadline,
+      platformOrBrand: parsed.platformOrBrand,
+      extracted: parsed.extracted,
+      dbMatchLabel: parsed.dbMatchLabel,
+      scoreBreakdown: parsed.scoreBreakdown,
+      resolvedUrl: resolved?.resolvedUrl ?? null,
+      ogImage: resolved?.ogImage ?? null,
     },
-    () => localVerifyQrSerial(payload),
-  );
+    createdAt,
+  };
+
+  await saveLocalReport(report);
+
+  let passport: DigitalPassportRecord | null = null;
+  if (parsed.status === 'VERIFIED' && (parsed.matchedProduct || parsed.matchedCertificate)) {
+    passport = await localCreatePassport({
+      reportId,
+      itemName: parsed.matchedCertificate?.courseOrTitle ?? parsed.matchedProduct?.name ?? report.inputName,
+      brandOrIssuer: parsed.matchedCertificate?.issuerName ?? parsed.matchedProduct?.brand ?? parsed.platformOrBrand,
+      trustScore: parsed.trustScore,
+    });
+    report.passports = [passport];
+  }
+
+  // Opportunistic non-blocking sync to local /server if live (3s timeout)
+  if (hasRemoteBackend()) {
+    void remoteApi
+      .post('/verify/qr-serial', { ...payload, scanId, clientReportJson: JSON.stringify(report) }, { timeout: 3000 })
+      .catch(() => {});
+  }
+
+  return {
+    scanId,
+    report,
+    matchedProduct: parsed.matchedProduct,
+    matchedCertificate: parsed.matchedCertificate,
+    passport,
+    parsed,
+  };
 }
 
 export async function fetchReports(params?: {

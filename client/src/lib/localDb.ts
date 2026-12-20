@@ -6,14 +6,29 @@ import type {
   VerificationLogRecord,
 } from '../services/api';
 
-const DB_NAME = 'trustmark_ai_v2';
-const DB_VERSION = 1;
+const DB_NAME = 'trustmark_ai_db';
+const DB_VERSION = 2;
+
+const STORE_PRODUCTS = 'trusted_products';
+const STORE_CERTIFICATES = 'trusted_certificates';
 const STORE_REPORTS = 'reports';
 const STORE_PASSPORTS = 'passports';
-const FALLBACK_REPORTS_KEY = 'trustmark_v2_reports';
-const FALLBACK_PASSPORTS_KEY = 'trustmark_v2_passports';
 
-export const SEEDED_PRODUCTS: TrustedProductRecord[] = [
+const FALLBACK_REPORTS_KEY = 'trustmark_v3_reports';
+const FALLBACK_PASSPORTS_KEY = 'trustmark_v3_passports';
+
+export interface RichProductRecord extends TrustedProductRecord {
+  asin?: string;
+  flipkartPid?: string;
+  officialDomain?: string;
+  aliases?: string[];
+}
+
+export function normalizeToken(raw: string): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export const SEEDED_PRODUCTS: RichProductRecord[] = [
   {
     id: 'prod-ap-pro2',
     sku: 'SKU-AP-PRO2-2026',
@@ -22,34 +37,51 @@ export const SEEDED_PRODUCTS: TrustedProductRecord[] = [
     category: 'Audio & Wearables',
     serialPrefix: 'AP-IND-',
     qrSignature: 'TM-QR-AP2-9901',
+    asin: 'B0CHWRXH8B',
+    flipkartPid: 'ACCGH2345',
+    officialDomain: 'apple.com',
+    aliases: ['airpods pro', 'airpods pro 2nd gen', 'airpods pro 2nd generation', 'mtjv3hn'],
     referenceImageUrl: null,
     referenceHash: '9f8e7d6c5b4a3928172635445566778899aabbccddeeff001122334455667788',
     mrp: 24900,
-    specs: {
-      modelType: 'airpods',
-      sampleSerial: 'AP-IND-2026-9901',
-      modelNumber: 'MTJV3HN/A',
-      connector: 'USB-C MagSafe Case',
-    },
+    specs: { modelType: 'airpods', sampleSerial: 'AP-IND-2026-9901', modelNumber: 'MTJV3HN/A' },
     createdAt: '2026-01-10T09:00:00.000Z',
   },
   {
-    id: 'prod-nk-af1',
-    sku: 'SKU-NK-AF1-2026',
-    name: 'Nike Air Force 1',
-    brand: 'Nike',
-    category: 'Footwear',
-    serialPrefix: 'NK-AF1-',
-    qrSignature: 'TM-QR-AF1-4421',
+    id: 'prod-iphone-16-pro',
+    sku: 'SKU-AP-IP16P-2026',
+    name: 'Apple iPhone 16 Pro',
+    brand: 'Apple',
+    category: 'Smartphones',
+    serialPrefix: 'IP16-IND-',
+    qrSignature: 'TM-QR-IP16P-1601',
+    asin: 'B0DGJ8Z5H3',
+    flipkartPid: 'MOBH4DQFX9',
+    officialDomain: 'apple.com',
+    aliases: ['iphone 16 pro', 'iphone16pro', 'a3293'],
     referenceImageUrl: null,
-    referenceHash: '8e7d6c5b4a3928172635445566778899aabbccddeeff00112233445566778899',
-    mrp: 7495,
-    specs: {
-      modelType: 'sneaker',
-      sampleSerial: 'NK-AF1-2026-4421',
-      styleCode: 'CW2288-111',
-    },
-    createdAt: '2026-01-12T09:00:00.000Z',
+    referenceHash: '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809',
+    mrp: 119900,
+    specs: { modelType: 'shield', sampleSerial: 'IP16-IND-2026-1601', storage: '128GB Natural Titanium' },
+    createdAt: '2026-01-11T09:00:00.000Z',
+  },
+  {
+    id: 'prod-iphone-15',
+    sku: 'SKU-AP-IP15-2026',
+    name: 'Apple iPhone 15',
+    brand: 'Apple',
+    category: 'Smartphones',
+    serialPrefix: 'IP15-IND-',
+    qrSignature: 'TM-QR-IP15-1501',
+    asin: 'B0CHX1W1XY',
+    flipkartPid: 'MOBGTAGPTB',
+    officialDomain: 'apple.com',
+    aliases: ['iphone 15', 'iphone15', 'mtp03hn'],
+    referenceImageUrl: null,
+    referenceHash: '2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092',
+    mrp: 69900,
+    specs: { modelType: 'shield', sampleSerial: 'IP15-IND-2026-1501', storage: '128GB Black' },
+    createdAt: '2026-01-11T12:00:00.000Z',
   },
   {
     id: 'prod-aw-ult2',
@@ -59,14 +91,86 @@ export const SEEDED_PRODUCTS: TrustedProductRecord[] = [
     category: 'Smartwatches',
     serialPrefix: 'AW-ULT-',
     qrSignature: 'TM-QR-AWU2-7782',
+    asin: 'B0CHX6N9R2',
+    flipkartPid: 'SMWGT7782U',
+    officialDomain: 'apple.com',
+    aliases: ['apple watch ultra 2', 'watch ultra 2', '49mm titanium'],
     referenceImageUrl: null,
     referenceHash: '7d6c5b4a3928172635445566778899aabbccddeeff00112233445566778899aa',
     mrp: 89900,
-    specs: {
-      modelType: 'smartwatch',
-      sampleSerial: 'AW-ULT-2026-7782',
-      caseSize: '49mm Natural Titanium',
-    },
+    specs: { modelType: 'smartwatch', sampleSerial: 'AW-ULT-2026-7782', caseSize: '49mm Natural Titanium' },
+    createdAt: '2026-01-12T09:00:00.000Z',
+  },
+  {
+    id: 'prod-macbook-air-m3',
+    sku: 'SKU-AP-MBAM3-2026',
+    name: 'Apple MacBook Air M3',
+    brand: 'Apple',
+    category: 'Laptops',
+    serialPrefix: 'MBA-M3-',
+    qrSignature: 'TM-QR-MBAM3-8801',
+    asin: 'B0CX23V2ZK',
+    flipkartPid: 'COMGZ8801M',
+    officialDomain: 'apple.com',
+    aliases: ['macbook air m3', 'macbook air 13'],
+    referenceImageUrl: null,
+    referenceHash: '3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b',
+    mrp: 114900,
+    specs: { modelType: 'shield', sampleSerial: 'MBA-M3-2026-8801', chip: 'Apple M3' },
+    createdAt: '2026-01-12T15:00:00.000Z',
+  },
+  {
+    id: 'prod-s24-ultra',
+    sku: 'SKU-SS-S24U-2026',
+    name: 'Samsung Galaxy S24 Ultra',
+    brand: 'Samsung',
+    category: 'Smartphones',
+    serialPrefix: 'SM-S928-',
+    qrSignature: 'TM-QR-S24U-2401',
+    asin: 'B0CS5XW6TN',
+    flipkartPid: 'MOBGX24ULT',
+    officialDomain: 'samsung.com',
+    aliases: ['galaxy s24 ultra', 's24 ultra', 'samsung s24'],
+    referenceImageUrl: null,
+    referenceHash: '4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c',
+    mrp: 129999,
+    specs: { modelType: 'shield', sampleSerial: 'SM-S928-2026-2401', ram: '12GB / 256GB' },
+    createdAt: '2026-01-13T09:00:00.000Z',
+  },
+  {
+    id: 'prod-nk-af1',
+    sku: 'SKU-NK-AF1-2026',
+    name: 'Nike Air Force 1',
+    brand: 'Nike',
+    category: 'Footwear',
+    serialPrefix: 'NK-AF1-',
+    qrSignature: 'TM-QR-AF1-4421',
+    asin: 'B07F8AF1CW',
+    flipkartPid: 'SHOGZ4421N',
+    officialDomain: 'nike.com',
+    aliases: ['air force 1', 'af1', 'cw2288-111', 'nike air force'],
+    referenceImageUrl: null,
+    referenceHash: '8e7d6c5b4a3928172635445566778899aabbccddeeff00112233445566778899',
+    mrp: 7495,
+    specs: { modelType: 'sneaker', sampleSerial: 'NK-AF1-2026-4421', styleCode: 'CW2288-111' },
+    createdAt: '2026-01-14T09:00:00.000Z',
+  },
+  {
+    id: 'prod-ad-ub',
+    sku: 'SKU-AD-UBL-2026',
+    name: 'Adidas Ultraboost Light',
+    brand: 'Adidas',
+    category: 'Footwear',
+    serialPrefix: 'AD-UBL-',
+    qrSignature: 'TM-QR-UBL-5510',
+    asin: 'B0BQX5510A',
+    flipkartPid: 'SHOGY5510D',
+    officialDomain: 'adidas.co.in',
+    aliases: ['ultraboost', 'ultraboost light', 'adidas running'],
+    referenceImageUrl: null,
+    referenceHash: '5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d',
+    mrp: 18999,
+    specs: { modelType: 'sneaker', sampleSerial: 'AD-UBL-2026-5510', style: 'HQ6351' },
     createdAt: '2026-01-15T09:00:00.000Z',
   },
   {
@@ -77,15 +181,141 @@ export const SEEDED_PRODUCTS: TrustedProductRecord[] = [
     category: 'Audio & Wearables',
     serialPrefix: 'SN-XM5-',
     qrSignature: 'TM-QR-XM5-3318',
+    asin: 'B09XS7JWHH',
+    flipkartPid: 'ACCGH3318S',
+    officialDomain: 'sony.co.in',
+    aliases: ['wh-1000xm5', 'wh1000xm5', 'sony xm5', 'sony headphones'],
     referenceImageUrl: null,
     referenceHash: '6c5b4a3928172635445566778899aabbccddeeff00112233445566778899aabb',
     mrp: 29990,
-    specs: {
-      modelType: 'shield',
-      sampleSerial: 'SN-XM5-2026-3318',
-      driver: '30mm Carbon Fiber Composite',
-    },
+    specs: { modelType: 'shield', sampleSerial: 'SN-XM5-2026-3318', driver: '30mm Carbon Fiber' },
+    createdAt: '2026-01-16T09:00:00.000Z',
+  },
+  {
+    id: 'prod-boat-141',
+    sku: 'SKU-BT-AD141-2026',
+    name: 'boAt Airdopes 141',
+    brand: 'boAt',
+    category: 'Audio & Wearables',
+    serialPrefix: 'BT-141-',
+    qrSignature: 'TM-QR-BT141-1410',
+    asin: 'B09N3ZNHTY',
+    flipkartPid: 'ACCG9141BT',
+    officialDomain: 'boat-lifestyle.com',
+    aliases: ['airdopes 141', 'boat airdopes', 'airdopes'],
+    referenceImageUrl: null,
+    referenceHash: '6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e',
+    mrp: 4490,
+    specs: { modelType: 'airpods', sampleSerial: 'BT-141-2026-1410', playback: '42H' },
+    createdAt: '2026-01-17T09:00:00.000Z',
+  },
+  {
+    id: 'prod-jbl-flip6',
+    sku: 'SKU-JBL-FL6-2026',
+    name: 'JBL Flip 6',
+    brand: 'JBL',
+    category: 'Audio & Wearables',
+    serialPrefix: 'JBL-FL6-',
+    qrSignature: 'TM-QR-FL6-6601',
+    asin: 'B09GJVTRNZ',
+    flipkartPid: 'ACCGJ6601B',
+    officialDomain: 'jbl.com',
+    aliases: ['jbl flip 6', 'flip 6', 'jbl speaker'],
+    referenceImageUrl: null,
+    referenceHash: '708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f',
+    mrp: 13999,
+    specs: { modelType: 'shield', sampleSerial: 'JBL-FL6-2026-6601', rating: 'IP67' },
     createdAt: '2026-01-18T09:00:00.000Z',
+  },
+  {
+    id: 'prod-casio-2100',
+    sku: 'SKU-CS-GA2100-2026',
+    name: 'Casio G-Shock GA-2100',
+    brand: 'Casio',
+    category: 'Smartwatches',
+    serialPrefix: 'CS-2100-',
+    qrSignature: 'TM-QR-GA21-2100',
+    asin: 'B07V4F5G8K',
+    flipkartPid: 'WATF2100GS',
+    officialDomain: 'casio.com',
+    aliases: ['g-shock', 'ga-2100', 'casioak', 'gshock'],
+    referenceImageUrl: null,
+    referenceHash: '8192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f80',
+    mrp: 9195,
+    specs: { modelType: 'smartwatch', sampleSerial: 'CS-2100-2026-2100', case: 'Carbon Core Guard' },
+    createdAt: '2026-01-19T09:00:00.000Z',
+  },
+  {
+    id: 'prod-dyson-airwrap',
+    sku: 'SKU-DY-AW-2026',
+    name: 'Dyson Airwrap Multi-Styler',
+    brand: 'Dyson',
+    category: 'Personal Care',
+    serialPrefix: 'DY-AW-',
+    qrSignature: 'TM-QR-DYAW-9001',
+    asin: 'B0B5N9001D',
+    flipkartPid: 'HSYGZ9001D',
+    officialDomain: 'dyson.in',
+    aliases: ['dyson airwrap', 'airwrap complete', 'multi styler'],
+    referenceImageUrl: null,
+    referenceHash: '92a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f8091',
+    mrp: 49900,
+    specs: { modelType: 'shield', sampleSerial: 'DY-AW-2026-9001', wattage: '1300W' },
+    createdAt: '2026-01-20T09:00:00.000Z',
+  },
+  {
+    id: 'prod-oneplus-12',
+    sku: 'SKU-OP-12-2026',
+    name: 'OnePlus 12',
+    brand: 'OnePlus',
+    category: 'Smartphones',
+    serialPrefix: 'OP-12-',
+    qrSignature: 'TM-QR-OP12-1201',
+    asin: 'B0CQYNM3ZF',
+    flipkartPid: 'MOBGX12OPX',
+    officialDomain: 'oneplus.in',
+    aliases: ['oneplus 12', 'op12', 'cph2573'],
+    referenceImageUrl: null,
+    referenceHash: 'a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f8092a3',
+    mrp: 64999,
+    specs: { modelType: 'shield', sampleSerial: 'OP-12-2026-1201', chip: 'Snapdragon 8 Gen 3' },
+    createdAt: '2026-01-21T09:00:00.000Z',
+  },
+  {
+    id: 'prod-puma-nitro',
+    sku: 'SKU-PM-VN3-2026',
+    name: 'Puma Velocity Nitro 3',
+    brand: 'Puma',
+    category: 'Footwear',
+    serialPrefix: 'PM-VN3-',
+    qrSignature: 'TM-QR-PMV3-3302',
+    asin: 'B0CQV3302P',
+    flipkartPid: 'SHOHP3302N',
+    officialDomain: 'puma.com',
+    aliases: ['velocity nitro 3', 'puma nitro'],
+    referenceImageUrl: null,
+    referenceHash: 'b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f8092a3b4',
+    mrp: 12999,
+    specs: { modelType: 'sneaker', sampleSerial: 'PM-VN3-2026-3302', foam: 'NITRO' },
+    createdAt: '2026-01-22T09:00:00.000Z',
+  },
+  {
+    id: 'prod-canon-r50',
+    sku: 'SKU-CN-R50-2026',
+    name: 'Canon EOS R50',
+    brand: 'Canon',
+    category: 'Cameras',
+    serialPrefix: 'CN-R50-',
+    qrSignature: 'TM-QR-R50-5050',
+    asin: 'B0BTT5050C',
+    flipkartPid: 'CAMGZ5050C',
+    officialDomain: 'in.canon',
+    aliases: ['eos r50', 'canon r50', 'mirrorless r50'],
+    referenceImageUrl: null,
+    referenceHash: 'c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8092a3b4c5d6e7f8092a3b4c5',
+    mrp: 75995,
+    specs: { modelType: 'shield', sampleSerial: 'CN-R50-2026-5050', sensor: '24.2MP APS-C' },
+    createdAt: '2026-01-23T09:00:00.000Z',
   },
 ];
 
@@ -130,6 +360,45 @@ export const SEEDED_CERTIFICATES: TrustedCertificateRecord[] = [
     createdAt: '2026-06-20T10:00:00.000Z',
   },
   {
+    id: 'cert-rec-1004',
+    certNumber: 'NPTEL-2026-CS-4412',
+    qrHash: '6d40af1b2e5c718093a4b5c6d7e8f90123456789abcdef0123456789abcde001',
+    holderName: 'Divya Krishnan',
+    issuerName: 'IIT Madras — NPTEL',
+    courseOrTitle: 'Deep Learning for Computer Vision (Elite + Gold)',
+    issueDate: '2026-05-12',
+    expiryDate: null,
+    status: 'ACTIVE',
+    sha256Hash: '8a9b0c1d2e3f4051627384950617283940516273849506172839405162738495',
+    createdAt: '2026-05-12T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-1005',
+    certNumber: 'AU-DEG-2026-7821',
+    qrHash: '7e51b02c3f6d8291a4b5c6d7e8f90123456789abcdef0123456789abcde002',
+    holderName: 'Santhosh Kumar',
+    issuerName: 'Anna University, Chennai',
+    courseOrTitle: 'B.E. Computer Science and Engineering',
+    issueDate: '2026-04-30',
+    expiryDate: null,
+    status: 'ACTIVE',
+    sha256Hash: '9b0c1d2e3f405162738495061728394051627384950617283940516273849506',
+    createdAt: '2026-04-30T10:00:00.000Z',
+  },
+  {
+    id: 'cert-rec-1006',
+    certNumber: 'DL-GOV-2026-9920',
+    qrHash: '8f62c13d407e93a2b5c6d7e8f90123456789abcdef0123456789abcde003',
+    holderName: 'Meena Lakshmi',
+    issuerName: 'DigiLocker National Credential Registry',
+    courseOrTitle: 'Digital Identity & Cyber Hygiene Certification',
+    issueDate: '2026-03-18',
+    expiryDate: '2029-03-18',
+    status: 'ACTIVE',
+    sha256Hash: '0c1d2e3f40516273849506172839405162738495061728394051627384950617',
+    createdAt: '2026-03-18T10:00:00.000Z',
+  },
+  {
     id: 'cert-rec-0891',
     certNumber: 'TM-CERT-2024-0891',
     qrHash: '6d40af1b2e5c718093a4b5c6d7e8f90123456789abcdef0123456789abcdef01',
@@ -155,7 +424,57 @@ export const SEEDED_CERTIFICATES: TrustedCertificateRecord[] = [
     sha256Hash: '5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c',
     createdAt: '2025-04-04T10:00:00.000Z',
   },
+  {
+    id: 'cert-rec-0999',
+    certNumber: 'FAKE-UNI-2025-0999',
+    qrHash: '9f01b22c3f6d8291a4b5c6d7e8f90123456789abcdef0123456789abcdef0999',
+    holderName: 'Revoked Demo Holder',
+    issuerName: 'Unverified Online Academy',
+    courseOrTitle: 'Software Engineering Diploma (Revoked)',
+    issueDate: '2025-01-01',
+    expiryDate: '2026-01-01',
+    status: 'REVOKED',
+    sha256Hash: '6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d',
+    createdAt: '2025-01-01T10:00:00.000Z',
+  },
 ];
+
+/* ---------------------- In-Memory LRU Read Cache (<5ms) ------------------- */
+class LruCache<V> {
+  private map = new Map<string, V>();
+  constructor(private maxEntries = 80) {}
+
+  get(key: string): V | undefined {
+    const val = this.map.get(key);
+    if (val !== undefined) {
+      this.map.delete(key);
+      this.map.set(key, val);
+    }
+    return val;
+  }
+
+  set(key: string, val: V): void {
+    if (this.map.has(key)) this.map.delete(key);
+    this.map.set(key, val);
+    if (this.map.size > this.maxEntries) {
+      const oldest = this.map.keys().next().value;
+      if (oldest !== undefined) this.map.delete(oldest);
+    }
+  }
+
+  delete(key: string): void {
+    this.map.delete(key);
+  }
+
+  clear(): void {
+    this.map.clear();
+  }
+}
+
+const reportCache = new LruCache<VerificationLogRecord>(60);
+const passportCache = new LruCache<DigitalPassportRecord>(40);
+let productsCache: RichProductRecord[] | null = null;
+let certsCache: TrustedCertificateRecord[] | null = null;
 
 function buildInitialReports(): VerificationLogRecord[] {
   const now = Date.now();
@@ -167,7 +486,7 @@ function buildInitialReports(): VerificationLogRecord[] {
       inputHash: 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3e1c9d0a1f2e3d4c5b6a79801',
       trustScore: 95,
       status: 'VERIFIED',
-      tamperScore: 9.2,
+      tamperScore: 8,
       qrValid: true,
       matchedRecordId: 'prod-ap-pro2',
       findings: [
@@ -176,18 +495,11 @@ function buildInitialReports(): VerificationLogRecord[] {
           status: 'pass',
           detail: 'Serial AP-IND-2026-9901 matches trusted Apple prefix AP-IND-.',
         },
-        {
-          label: 'ELA Compression Analysis',
-          status: 'pass',
-          detail: 'Low global compression error (9.2/100) with zero spliced label regions.',
-        },
       ],
       reasons: ['Serial prefix and SKU match the official Apple catalog record.'],
       suggestions: ['Keep your Digital Trust Passport QR code for future resale proof.'],
-      explanationEn:
-        'Verified & Authentic (95%): Apple AirPods Pro 2 passed serial prefix matching and low-variance ELA analysis.',
-      explanationTa:
-        'Nalla result! Apple AirPods Pro 2 verified (95%). Serial AP-IND-2026-9901 official record-oda match aagudhu.',
+      explanationEn: 'Verified & Authentic (95%): Apple AirPods Pro 2 matched official catalog.',
+      explanationTa: 'Nalla result! Apple AirPods Pro 2 verified (95%).',
       elaHeatmapBase64: null,
       previewBase64: null,
       metadataJson: { isSample: true, brand: 'Apple', serialNumber: 'AP-IND-2026-9901' },
@@ -198,7 +510,7 @@ function buildInitialReports(): VerificationLogRecord[] {
       type: 'QR_SERIAL',
       inputName: 'TM-CERT-2025-0404 — Rohan Mehta',
       inputHash: 'c0535e4be2b79ffd93291305436bf889314e4a3faec05ecffcbb7df31ad9e51a',
-      trustScore: 15,
+      trustScore: 10,
       status: 'HIGH_RISK',
       tamperScore: 0,
       qrValid: false,
@@ -207,15 +519,13 @@ function buildInitialReports(): VerificationLogRecord[] {
         {
           label: 'Issuer Registry Status',
           status: 'fail',
-          detail: 'Certificate TM-CERT-2025-0404 is marked REVOKED by Global Tech Verification Institute.',
+          detail: 'Certificate TM-CERT-2025-0404 is marked REVOKED.',
         },
       ],
       reasons: ['Certificate TM-CERT-2025-0404 has been officially revoked.'],
       suggestions: ['Do NOT accept this credential; contact the issuer directly.'],
-      explanationEn:
-        'High Risk (15%): Certificate TM-CERT-2025-0404 is officially REVOKED in the issuer registry.',
-      explanationTa:
-        'Echarikkai! Indha certificate TM-CERT-2025-0404 REVOKE pannappattadhu (15%). Accept pannadheenga.',
+      explanationEn: 'High Risk (10%): Certificate TM-CERT-2025-0404 is REVOKED.',
+      explanationTa: 'Echarikkai! Indha certificate REVOKE pannappattadhu (10%).',
       elaHeatmapBase64: null,
       previewBase64: null,
       metadataJson: { isSample: true, certNumber: 'TM-CERT-2025-0404', certificateStatus: 'REVOKED' },
@@ -249,12 +559,34 @@ function openDb(): Promise<IDBDatabase | null> {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
-        if (!db.objectStoreNames.contains(STORE_REPORTS)) {
-          const store = db.createObjectStore(STORE_REPORTS, { keyPath: 'id' });
-          store.createIndex('createdAt', 'createdAt', { unique: false });
+
+        if (!db.objectStoreNames.contains(STORE_PRODUCTS)) {
+          const ps = db.createObjectStore(STORE_PRODUCTS, { keyPath: 'id' });
+          ps.createIndex('sku', 'sku', { unique: true });
+          ps.createIndex('brand', 'brand', { unique: false });
+          ps.createIndex('serialPrefix', 'serialPrefix', { unique: false });
+          ps.createIndex('asin', 'asin', { unique: false });
+          ps.createIndex('flipkartPid', 'flipkartPid', { unique: false });
         }
+
+        if (!db.objectStoreNames.contains(STORE_CERTIFICATES)) {
+          const cs = db.createObjectStore(STORE_CERTIFICATES, { keyPath: 'id' });
+          cs.createIndex('certNumber', 'certNumber', { unique: true });
+          cs.createIndex('qrHash', 'qrHash', { unique: true });
+          cs.createIndex('sha256Hash', 'sha256Hash', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORE_REPORTS)) {
+          const rs = db.createObjectStore(STORE_REPORTS, { keyPath: 'id' });
+          rs.createIndex('createdAt', 'createdAt', { unique: false });
+          rs.createIndex('type', 'type', { unique: false });
+          rs.createIndex('status', 'status', { unique: false });
+          rs.createIndex('inputHash', 'inputHash', { unique: false });
+        }
+
         if (!db.objectStoreNames.contains(STORE_PASSPORTS)) {
-          db.createObjectStore(STORE_PASSPORTS, { keyPath: 'passportHash' });
+          const pps = db.createObjectStore(STORE_PASSPORTS, { keyPath: 'passportHash' });
+          pps.createIndex('issuedAt', 'verifiedAt', { unique: false });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -264,6 +596,46 @@ function openDb(): Promise<IDBDatabase | null> {
     }
   });
   return dbPromise;
+}
+
+async function ensureSeeded(db: IDBDatabase): Promise<void> {
+  const prodCount = await new Promise<number>((resolve) => {
+    const tx = db.transaction(STORE_PRODUCTS, 'readonly');
+    const req = tx.objectStore(STORE_PRODUCTS).count();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(0);
+  });
+
+  if (prodCount < SEEDED_PRODUCTS.length) {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction([STORE_PRODUCTS, STORE_CERTIFICATES], 'readwrite');
+      const pStore = tx.objectStore(STORE_PRODUCTS);
+      const cStore = tx.objectStore(STORE_CERTIFICATES);
+      SEEDED_PRODUCTS.forEach((p) => pStore.put(p));
+      SEEDED_CERTIFICATES.forEach((c) => cStore.put(c));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  const reportCount = await new Promise<number>((resolve) => {
+    const tx = db.transaction(STORE_REPORTS, 'readonly');
+    const req = tx.objectStore(STORE_REPORTS).count();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(0);
+  });
+
+  if (reportCount === 0) {
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
+      const rStore = tx.objectStore(STORE_REPORTS);
+      const ppStore = tx.objectStore(STORE_PASSPORTS);
+      buildInitialReports().forEach((r) => rStore.put(r));
+      buildInitialPassports().forEach((p) => ppStore.put(p));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
 }
 
 function readFallback<T>(key: string): T[] {
@@ -277,9 +649,9 @@ function readFallback<T>(key: string): T[] {
 
 function writeFallback<T>(key: string, items: T[]): void {
   try {
-    localStorage.setItem(key, JSON.stringify(items.slice(0, 25)));
+    localStorage.setItem(key, JSON.stringify(items.slice(0, 30)));
   } catch {
-    // Ignore storage quota errors (e.g., large base64 images)
+    // Ignore storage quota restrictions
   }
 }
 
@@ -289,30 +661,103 @@ function notifyDbUpdated(): void {
   }
 }
 
-async function ensureSeeded(db: IDBDatabase): Promise<void> {
-  const count = await new Promise<number>((resolve) => {
-    const tx = db.transaction(STORE_REPORTS, 'readonly');
-    const req = tx.objectStore(STORE_REPORTS).count();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(0);
-  });
-
-  if (count === 0) {
-    const reports = buildInitialReports();
-    const passports = buildInitialPassports();
-    await new Promise<void>((resolve) => {
-      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
-      const rStore = tx.objectStore(STORE_REPORTS);
-      const pStore = tx.objectStore(STORE_PASSPORTS);
-      reports.forEach((r) => rStore.put(r));
-      passports.forEach((p) => pStore.put(p));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
+export async function listTrustedProducts(): Promise<RichProductRecord[]> {
+  if (productsCache) return productsCache;
+  const db = await openDb();
+  if (db) {
+    await ensureSeeded(db);
+    const items = await new Promise<RichProductRecord[]>((resolve) => {
+      const tx = db.transaction(STORE_PRODUCTS, 'readonly');
+      const req = tx.objectStore(STORE_PRODUCTS).getAll();
+      req.onsuccess = () => resolve((req.result as RichProductRecord[]) ?? []);
+      req.onerror = () => resolve([]);
     });
+    productsCache = items.length > 0 ? items : SEEDED_PRODUCTS;
+    return productsCache;
   }
+  productsCache = SEEDED_PRODUCTS;
+  return productsCache;
+}
+
+export async function listTrustedCertificates(): Promise<TrustedCertificateRecord[]> {
+  if (certsCache) return certsCache;
+  const db = await openDb();
+  if (db) {
+    await ensureSeeded(db);
+    const items = await new Promise<TrustedCertificateRecord[]>((resolve) => {
+      const tx = db.transaction(STORE_CERTIFICATES, 'readonly');
+      const req = tx.objectStore(STORE_CERTIFICATES).getAll();
+      req.onsuccess = () => resolve((req.result as TrustedCertificateRecord[]) ?? []);
+      req.onerror = () => resolve([]);
+    });
+    certsCache = items.length > 0 ? items : SEEDED_CERTIFICATES;
+    return certsCache;
+  }
+  certsCache = SEEDED_CERTIFICATES;
+  return certsCache;
+}
+
+/**
+ * Fast exact + normalized fuzzy product lookup across SKU, serialPrefix, ASIN, Flipkart PID, and title tokens.
+ */
+export function matchProductSync(
+  query: { code?: string; asin?: string; flipkartPid?: string; title?: string },
+  products: RichProductRecord[] = productsCache ?? SEEDED_PRODUCTS,
+): RichProductRecord | null {
+  const codeNorm = normalizeToken(query.code || '');
+  const asinUp = (query.asin || '').toUpperCase().trim();
+  const pidUp = (query.flipkartPid || '').toUpperCase().trim();
+  const titleLow = (query.title || '').toLowerCase();
+
+  for (const p of products) {
+    if (asinUp && p.asin && p.asin.toUpperCase() === asinUp) return p;
+    if (pidUp && p.flipkartPid && p.flipkartPid.toUpperCase() === pidUp) return p;
+    if (codeNorm) {
+      if (normalizeToken(p.sku) === codeNorm) return p;
+      if (normalizeToken(p.qrSignature) === codeNorm) return p;
+      const prefixNorm = normalizeToken(p.serialPrefix);
+      if (prefixNorm && codeNorm.startsWith(prefixNorm)) return p;
+    }
+  }
+
+  // Fuzzy title / alias token match
+  if (titleLow || query.code) {
+    const hay = `${titleLow} ${(query.code || '').toLowerCase()}`;
+    const hayNorm = normalizeToken(hay);
+    for (const p of products) {
+      if (hayNorm.includes(normalizeToken(p.name))) return p;
+      if (p.aliases?.some((a) => hay.includes(a.toLowerCase()) || hayNorm.includes(normalizeToken(a)))) {
+        return p;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function matchCertificateSync(
+  query: string,
+  certs: TrustedCertificateRecord[] = certsCache ?? SEEDED_CERTIFICATES,
+): TrustedCertificateRecord | null {
+  const cleaned = (query || '').trim();
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+  const norm = normalizeToken(cleaned);
+
+  return (
+    certs.find(
+      (c) =>
+        c.certNumber.toLowerCase() === lower ||
+        normalizeToken(c.certNumber) === norm ||
+        c.qrHash.toLowerCase() === lower ||
+        c.sha256Hash.toLowerCase() === lower ||
+        lower.includes(c.certNumber.toLowerCase()),
+    ) ?? null
+  );
 }
 
 export async function saveLocalReport(report: VerificationLogRecord): Promise<VerificationLogRecord> {
+  reportCache.set(report.id, report);
   const db = await openDb();
   if (db) {
     await new Promise<void>((resolve) => {
@@ -354,6 +799,7 @@ export async function listLocalReports(params?: {
   }
 
   reports.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  reports.slice(0, 20).forEach((r) => reportCache.set(r.id, r));
 
   const filterType = params?.type?.toUpperCase().trim();
   const q = params?.search?.toLowerCase().trim();
@@ -380,6 +826,9 @@ export async function getLocalReport(id: string): Promise<VerificationLogRecord 
     return all[0] ?? null;
   }
 
+  const cached = reportCache.get(cleanId);
+  if (cached) return cached;
+
   const db = await openDb();
   if (db) {
     await ensureSeeded(db);
@@ -391,10 +840,9 @@ export async function getLocalReport(id: string): Promise<VerificationLogRecord 
     });
     if (found) {
       const passports = await listLocalPassports();
-      return {
-        ...found,
-        passports: passports.filter((p) => p.reportId === found.id),
-      };
+      const enriched = { ...found, passports: passports.filter((p) => p.reportId === found.id) };
+      reportCache.set(cleanId, enriched);
+      return enriched;
     }
     return null;
   }
@@ -406,6 +854,7 @@ export async function getLocalReport(id: string): Promise<VerificationLogRecord 
 export async function saveLocalPassport(
   passport: DigitalPassportRecord,
 ): Promise<DigitalPassportRecord> {
+  passportCache.set(passport.passportHash, passport);
   const db = await openDb();
   if (db) {
     await new Promise<void>((resolve) => {
@@ -447,6 +896,10 @@ export async function listLocalPassports(): Promise<DigitalPassportRecord[]> {
 }
 
 export async function getLocalPassport(hash: string): Promise<DigitalPassportRecord | null> {
+  if (hash !== 'latest' && hash !== 'demo' && hash !== 'demo-hash') {
+    const cached = passportCache.get(hash);
+    if (cached) return cached;
+  }
   const list = await listLocalPassports();
   if (hash === 'latest' || hash === 'demo' || hash === 'demo-hash') {
     return list[0] ?? null;
@@ -455,7 +908,12 @@ export async function getLocalPassport(hash: string): Promise<DigitalPassportRec
 }
 
 export async function getLocalStats(): Promise<DashboardStats> {
-  const [reports, passports] = await Promise.all([listLocalReports(), listLocalPassports()]);
+  const [reports, passports, products, certs] = await Promise.all([
+    listLocalReports(),
+    listLocalPassports(),
+    listTrustedProducts(),
+    listTrustedCertificates(),
+  ]);
   const totalScans = reports.length;
   const verifiedCount = reports.filter((r) => r.status === 'VERIFIED').length;
   const suspiciousCount = reports.filter((r) => r.status === 'SUSPICIOUS').length;
@@ -473,23 +931,33 @@ export async function getLocalStats(): Promise<DashboardStats> {
     unableToVerifyCount,
     tamperChecks,
     avgTrustScore,
-    totalProducts: SEEDED_PRODUCTS.length,
-    totalCertificates: SEEDED_CERTIFICATES.length,
+    totalProducts: products.length,
+    totalCertificates: certs.length,
     totalPassports: passports.length,
   };
 }
 
 export async function dbClearAndReseed(): Promise<void> {
+  reportCache.clear();
+  passportCache.clear();
+  productsCache = null;
+  certsCache = null;
+
   const db = await openDb();
   if (db) {
     await new Promise<void>((resolve) => {
-      const tx = db.transaction([STORE_REPORTS, STORE_PASSPORTS], 'readwrite');
+      const tx = db.transaction(
+        [STORE_PRODUCTS, STORE_CERTIFICATES, STORE_REPORTS, STORE_PASSPORTS],
+        'readwrite',
+      );
+      tx.objectStore(STORE_PRODUCTS).clear();
+      tx.objectStore(STORE_CERTIFICATES).clear();
       tx.objectStore(STORE_REPORTS).clear();
       tx.objectStore(STORE_PASSPORTS).clear();
-      const rStore = tx.objectStore(STORE_REPORTS);
-      const pStore = tx.objectStore(STORE_PASSPORTS);
-      buildInitialReports().forEach((r) => rStore.put(r));
-      buildInitialPassports().forEach((p) => pStore.put(p));
+      SEEDED_PRODUCTS.forEach((p) => tx.objectStore(STORE_PRODUCTS).put(p));
+      SEEDED_CERTIFICATES.forEach((c) => tx.objectStore(STORE_CERTIFICATES).put(c));
+      buildInitialReports().forEach((r) => tx.objectStore(STORE_REPORTS).put(r));
+      buildInitialPassports().forEach((p) => tx.objectStore(STORE_PASSPORTS).put(p));
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });

@@ -11,6 +11,7 @@ import {
 } from '../services/aiEngine';
 import { buildBilingualExplanation } from '../services/explanations';
 import { analyzeProductLink } from '../services/linkScanner';
+import { safeResolveUrl } from '../services/urlResolver';
 import { emitVerificationProgress } from '../sockets';
 import {
   clampScore,
@@ -725,8 +726,65 @@ verifyRouter.post('/qr-serial', async (req: Request, res: Response, next: NextFu
       return;
     }
 
+    // Zero-override hybrid persistence when client already executed Universal QR/Serial Intelligence
+    if (typeof body.clientReportJson === 'string' && body.clientReportJson.trim()) {
+      const cr = JSON.parse(body.clientReportJson) as Record<string, unknown>;
+      const crId =
+        typeof cr.id === 'string' && cr.id.trim()
+          ? cr.id.trim()
+          : `qr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const saved = await prisma.verificationLog.upsert({
+        where: { id: crId },
+        update: {},
+        create: {
+          id: crId,
+          type: 'QR_SERIAL',
+          inputName: String(cr.inputName || rawCode),
+          inputHash: String(cr.inputHash || sha256(rawCode)),
+          trustScore: Number(cr.trustScore ?? 0),
+          status: String(cr.status || 'HIGH_RISK'),
+          tamperScore: Number(cr.tamperScore ?? 0),
+          qrValid: typeof cr.qrValid === 'boolean' ? cr.qrValid : null,
+          matchedRecordId: typeof cr.matchedRecordId === 'string' ? cr.matchedRecordId : null,
+          findings: JSON.stringify(cr.findings ?? []),
+          reasons: JSON.stringify(cr.reasons ?? []),
+          suggestions: JSON.stringify(cr.suggestions ?? []),
+          explanationEn: String(cr.explanationEn || ''),
+          explanationTa: String(cr.explanationTa || ''),
+          metadataJson: JSON.stringify(cr.metadataJson ?? {}),
+        },
+      });
+      res.status(201).json({
+        scanId,
+        report: serializeVerificationLog({ ...saved, passports: [] }),
+        matchedProduct: null,
+        matchedCertificate: null,
+        passport: null,
+      });
+      return;
+    }
+
+    // Safely follow redirects for official short-links when called directly via API
+    let resolvedHint: { resolvedUrl: string; title: string | null } | null = null;
+    if (/(dl\.flipkart\.com|fkrt\.it|fkrt\.co|amzn\.in|amzn\.to|a\.co)/i.test(rawCode)) {
+      try {
+        const info = await safeResolveUrl(rawCode);
+        resolvedHint = { resolvedUrl: info.resolvedUrl, title: info.title };
+      } catch {
+        resolvedHint = null;
+      }
+    }
+
     emit(1, 'Upload', 'completed', 20, `Received identifier "${rawCode.slice(0, 48)}".`);
-    emit(2, 'Data Processing', 'completed', 38, 'Normalized payload & extracted embedded keys.');
+    emit(
+      2,
+      'Data Processing',
+      'completed',
+      38,
+      resolvedHint
+        ? `Resolved short-link to ${resolvedHint.resolvedUrl.slice(0, 60)}.`
+        : 'Normalized payload & extracted embedded keys.',
+    );
 
     const allProducts = await prisma.trustedProduct.findMany();
     const prefixes = allProducts.map((p) => p.serialPrefix);
