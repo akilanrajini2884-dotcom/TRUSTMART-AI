@@ -131,7 +131,13 @@ def _extract_cv_product_signals(img_bytes: bytes) -> Dict[str, Any]:
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
 
-    sharpness = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    lap = cv2.Laplacian(gray, cv2.CV_64F)
+    # Exclude pure-white studio backdrop pixels (R>240, G>240, B>240) so white e-commerce photos aren't biased down
+    fg_mask = ~((bgr[:, :, 2] > 240) & (bgr[:, :, 1] > 240) & (bgr[:, :, 0] > 240))
+    if int(np.count_nonzero(fg_mask)) >= max(16, int(width * height * 0.01)):
+        sharpness = float(lap[fg_mask].var())
+    else:
+        sharpness = float(lap.var())
     edges = cv2.Canny(gray, 80, 180)
     edge_density = float(np.mean(edges > 0))
 

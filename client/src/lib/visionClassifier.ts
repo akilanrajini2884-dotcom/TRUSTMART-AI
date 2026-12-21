@@ -16,6 +16,7 @@ export interface VisionPrediction {
 export interface VisionClassification {
   topLabel: string;
   confidence: number;
+  categoryConfidence?: number;
   predictions: VisionPrediction[];
   category: VisionCategory;
   modelLoaded: boolean;
@@ -46,7 +47,7 @@ export function mapLabelToCategory(label: string): VisionCategory {
   if (/(shoe|sneaker|boot|sandal|clog|loafer|running|footwear|slipper|sock)/.test(l)) {
     return 'footwear';
   }
-  if (/(watch|stopwatch|bracelet|necklace|ring|sunglass|eyeglass|belt|hat|cap|backpack|bag)/.test(l)) {
+  if (/(watch|smartwatch|timepiece|stopwatch|bracelet|necklace|ring|sunglass|eyeglass|belt|hat|cap|backpack|bag)/.test(l)) {
     return 'wearable';
   }
   if (
@@ -165,11 +166,23 @@ export async function classifyVisualElement(
       confidence: Math.max(0, Math.min(100, Math.round(p.probability * 100))),
     }));
     const top = predictions[0] ?? { label: 'Unclassified Object', confidence: 0 };
+    const topCategory = mapLabelToCategory(raw[0]?.className || top.label);
+    const categoryConfidence =
+      topCategory === 'other'
+        ? top.confidence
+        : Math.min(
+            100,
+            raw.reduce((sum, p, idx) => {
+              const cat = mapLabelToCategory(p.className);
+              return cat === topCategory ? sum + (predictions[idx]?.confidence ?? 0) : sum;
+            }, 0),
+          );
     return {
       topLabel: top.label,
       confidence: top.confidence,
+      categoryConfidence,
       predictions,
-      category: mapLabelToCategory(raw[0]?.className || top.label),
+      category: topCategory,
       modelLoaded: true,
     };
   } catch {

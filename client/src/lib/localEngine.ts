@@ -19,6 +19,7 @@ import {
 import {
   classifyVisualElement,
   evaluateReferenceMismatch,
+  mapLabelToCategory,
   type VisionCategory,
   type VisionClassification,
 } from './visionClassifier';
@@ -111,6 +112,8 @@ export interface ProductScoreInput {
   serialNumber?: string;
   editingTools: string[];
   sharpness?: number;
+  laplacianVar?: number;
+  whiteBgRatio?: number;
   width?: number;
   height?: number;
   darkPixelRatio?: number;
@@ -386,7 +389,9 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
   const sizeKb = Math.max(1, Math.round(input.fileSizeBytes / 1024));
   const darkRatio = input.darkPixelRatio ?? 0;
 
-  // Reject dark code/desktop screenshots in image mode
+  const minDimRaw = Math.min(input.width ?? 0, input.height ?? 0);
+
+  // Reject dark code/desktop screenshots or tiny blurry thumbnails (< 250px) in image mode
   if (!is3d && darkRatio > 0.62 && classification.confidence < 35) {
     return {
       trustScore: 0,
@@ -404,6 +409,26 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
       suggestions: ['Upload a well-lit product photo or a valid .GLB/.GLTF/.OBJ/.STL 3D model.'],
       explanationEn: `N/A — Unable to verify "${input.fileName}". Dark screenshot or unreadable non-product image detected.`,
       explanationTa: `Verify panna mudiyala (N/A): "${input.fileName}" product photo mathiri illa. Clear product image illa 3D model upload pannunga.`,
+    };
+  }
+
+  if (!is3d && minDimRaw > 0 && minDimRaw < 250) {
+    return {
+      trustScore: 0,
+      status: 'UNABLE_TO_VERIFY',
+      reportTitle: `Low-Resolution Thumbnail — ${input.fileName}`,
+      isMismatch: false,
+      findings: [
+        {
+          label: 'Image Resolution Gate',
+          status: 'fail',
+          detail: `Thumbnail too small (${input.width ?? 0}×${input.height ?? 0} px; minimum 250px required for reliable inspection).`,
+        },
+      ],
+      reasons: [`Image resolution (${input.width ?? 0}×${input.height ?? 0} px) is below the 250px minimum threshold.`],
+      suggestions: ['Upload a clearer product photo (400px or larger) or a valid 3D model.'],
+      explanationEn: `N/A — Unable to verify "${input.fileName}". Image (${input.width ?? 0}×${input.height ?? 0} px) is too small/blurry to inspect.`,
+      explanationTa: `Verify panna mudiyala (N/A): "${input.fileName}" romba chinna image (${input.width ?? 0}×${input.height ?? 0} px). Clear-aana periya photo upload pannunga.`,
     };
   }
 
@@ -430,17 +455,47 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
   const reasons: string[] = [];
   let score = 0;
 
+  // Combine related category confidences from top-3 predictions (e.g. Digital Watch 45% + Stopwatch 10% = 55% wearable)
+  const combinedCategoryConf =
+    typeof classification.categoryConfidence === 'number'
+      ? classification.categoryConfidence
+      : classification.category === 'other'
+        ? classification.confidence
+        : Math.min(
+            100,
+            classification.predictions.reduce(
+              (sum, p) => (mapLabelToCategory(p.label) === classification.category ? sum + p.confidence : sum),
+              0,
+            ) || classification.confidence,
+          );
+  const effectiveConf = Math.max(classification.confidence, combinedCategoryConf);
+  const strongObjectMatch =
+    !isMismatch && (classification.confidence >= 35 || combinedCategoryConf >= 45);
+
   // AI Identification
   if (classification.modelLoaded) {
     const top3 = classification.predictions
       .map((p) => `${p.label} (${p.confidence}%)`)
       .join(', ');
+    const catNote =
+      classification.category !== 'other' && combinedCategoryConf > classification.confidence
+        ? ` · Combined ${classification.category} category: ${combinedCategoryConf}%`
+        : '';
     findings.push({
       label: 'MobileNet AI Object Identification',
-      status: isMismatch ? 'fail' : classification.confidence >= 45 ? 'pass' : 'warn',
-      detail: `Top-3 predictions: ${top3 || `${classification.topLabel} (${classification.confidence}%)`}.`,
+      status: isMismatch ? 'fail' : strongObjectMatch || effectiveConf >= 30 ? 'pass' : 'warn',
+      detail: `Top-3 predictions: ${top3 || `${classification.topLabel} (${classification.confidence}%)`}${catNote}.`,
     });
-    score += isMismatch ? 10 : Math.min(34, Math.round(12 + classification.confidence * 0.25));
+    if (isMismatch) {
+      score += 10;
+    } else if (strongObjectMatch) {
+      // Full identification credit for multi-angle / collage product photos when top >= 35% or combined category >= 45%
+      score += 34;
+    } else if (effectiveConf >= 25) {
+      score += Math.round(24 + (effectiveConf - 25) * 0.4);
+    } else {
+      score += Math.round(14 + effectiveConf * 0.35);
+    }
   } else {
     findings.push({
       label: 'AI Vision Classifier',
@@ -527,17 +582,59 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
       );
     }
   } else {
-    // Photo sharpness / resolution scoring
+    // Photo resolution & foreground sharpness (excludes flat pure-white/light-gray studio backgrounds)
     const minDim = Math.min(input.width ?? 0, input.height ?? 0);
-    const resPts = minDim >= 720 ? 28 : minDim >= 400 ? 18 : 8;
-    score += resPts;
+    const fgSharpness = Math.round(input.sharpness ?? 55);
+    const bgPct =
+      typeof input.whiteBgRatio === 'number' ? Math.round(input.whiteBgRatio * 100) : null;
+    const isScreenshotName = /(screenshot|screen[\s_-]?shot|snip|capture)/i.test(input.fileName);
+
+    const resPts = minDim >= 720 ? 24 : minDim >= 400 ? 20 : minDim >= 250 ? 8 : 2;
+    const sharpPts = fgSharpness >= 55 ? 24 : fgSharpness >= 35 ? 16 : 4;
+    score += resPts + sharpPts;
+
+    const bgDetail =
+      bgPct !== null && bgPct >= 10 ? ` · Studio bg excluded: ${bgPct}%` : '';
+    const lapDetail =
+      typeof input.laplacianVar === 'number'
+        ? ` (Laplacian var: ${Math.round(input.laplacianVar)})`
+        : '';
+
     findings.push({
-      label: 'Photo Resolution & Sharpness',
-      status: minDim >= 650 ? 'pass' : 'warn',
-      detail: `${input.width ?? 0}×${input.height ?? 0} px · ${sizeKb} KB · Sharpness: ${Math.round(input.sharpness ?? 0)}.`,
+      label: 'Photo Resolution & Foreground Sharpness',
+      status: minDim >= 400 && fgSharpness >= 55 ? 'pass' : minDim >= 400 && fgSharpness >= 35 ? 'warn' : 'fail',
+      detail: `${input.width ?? 0}×${input.height ?? 0} px · ${sizeKb} KB · Foreground Sharpness: ${fgSharpness}/100${lapDetail}${bgDetail}.`,
     });
-    if (minDim < 400) reasons.push(`Low photo resolution (${input.width}×${input.height} px).`);
-    score += 18; // baseline clean non-3D visual factor
+
+    if (minDim > 0 && minDim < 400) {
+      reasons.push(`Low photo resolution (${input.width}×${input.height} px).`);
+    }
+    if (fgSharpness < 35) {
+      reasons.push(`Foreground appears blurry or out of focus (sharpness ${fgSharpness}/100).`);
+    }
+
+    // Clean metadata bonus when no editing tool signatures exist
+    if (editingTools.length === 0) {
+      score += 8;
+    }
+
+    // Clean cropped product screenshots (>= 400px, no editing traces) should not be over-penalized
+    if (isScreenshotName && editingTools.length === 0 && minDim >= 400) {
+      if (fgSharpness >= 55) {
+        findings.push({
+          label: 'Clean Product Capture Check',
+          status: 'pass',
+          detail: `Crisp cropped capture (${input.width ?? 0}×${input.height ?? 0} px) with no editing traces — no penalty applied.`,
+        });
+      } else {
+        score -= 4;
+        findings.push({
+          label: 'Clean Product Capture Check',
+          status: 'warn',
+          detail: `Screenshot filename detected with moderate focus (${fgSharpness}/100) — gentle -4 adjustment.`,
+        });
+      }
+    }
   }
 
   // Serial validation
@@ -777,35 +874,90 @@ async function measureCanvasPixels(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const data = ctx.getImageData(0, 0, w, h).data;
   const total = w * h;
+  const lumaBuf = new Float32Array(total);
+  const studioBgMask = new Uint8Array(total);
   let darkPixels = 0;
   let lightPaper = 0;
+  let whiteBgCount = 0;
   let sumBright = 0;
-  let edgeSum = 0;
 
   for (let i = 0, p = 0; i < data.length; i += 4, p++) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
     const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+    lumaBuf[p] = luma;
     sumBright += luma;
     if (luma < 65) darkPixels++;
     const maxC = Math.max(r, g, b);
     const minC = Math.min(r, g, b);
     const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
     if (luma > 175 && sat <= 0.26) lightPaper++;
-    if (p % w > 0) {
-      const prev = i - 4;
-      const prevLuma = 0.299 * data[prev] + 0.587 * data[prev + 1] + 0.114 * data[prev + 2];
-      edgeSum += Math.abs(luma - prevLuma);
+    // Pure-white / flat near-white studio backdrop pixels
+    if (r > 240 && g > 240 && b > 240) {
+      studioBgMask[p] = 1;
+      whiteBgCount++;
+    } else if (luma > 224 && sat < 0.08) {
+      studioBgMask[p] = 2; // candidate flat light-gray studio backdrop
     }
   }
+
+  // Discrete 4-neighbor Laplacian variance strictly over foreground / non-uniform pixels
+  let fgCount = 0;
+  let fgLapSum = 0;
+  let fgLapSqSum = 0;
+  let allCount = 0;
+  let allLapSum = 0;
+  let allLapSqSum = 0;
+
+  for (let y = 1; y < h - 1; y++) {
+    const row = y * w;
+    for (let x = 1; x < w - 1; x++) {
+      const p = row + x;
+      const c = lumaBuf[p];
+      const left = lumaBuf[p - 1];
+      const right = lumaBuf[p + 1];
+      const up = lumaBuf[p - w];
+      const down = lumaBuf[p + w];
+      const lap = 4 * c - left - right - up - down;
+
+      allCount++;
+      allLapSum += lap;
+      allLapSqSum += lap * lap;
+
+      const bgFlag = studioBgMask[p];
+      if (bgFlag === 1) continue;
+      if (bgFlag === 2) {
+        const localDiff =
+          Math.abs(c - left) + Math.abs(c - right) + Math.abs(c - up) + Math.abs(c - down);
+        if (localDiff < 3) {
+          whiteBgCount++;
+          continue;
+        }
+      }
+
+      fgCount++;
+      fgLapSum += lap;
+      fgLapSqSum += lap * lap;
+    }
+  }
+
+  const useFg = fgCount >= Math.max(16, total * 0.01);
+  const count = useFg ? fgCount : Math.max(1, allCount);
+  const meanLap = (useFg ? fgLapSum : allLapSum) / count;
+  const meanLapSq = (useFg ? fgLapSqSum : allLapSqSum) / count;
+  const laplacianVar = Math.max(0, meanLapSq - meanLap * meanLap);
+  // Map foreground Laplacian variance smoothly onto a 0–100 focus score (studio watch/shoe ≈ 65–100, blurry ≈ 5–30)
+  const sharpness = Math.min(100, Math.round(Math.sqrt(laplacianVar) * 2.4));
 
   return {
     data,
     darkPixelRatio: darkPixels / Math.max(1, total),
     lightPaperRatio: lightPaper / Math.max(1, total),
+    whiteBgRatio: whiteBgCount / Math.max(1, total),
     meanBrightness: sumBright / Math.max(1, total),
-    sharpness: edgeSum / Math.max(1, total),
+    laplacianVar,
+    sharpness,
   };
 }
 
@@ -1154,7 +1306,7 @@ export async function localVerifyProductImage(
         rev = URL.createObjectURL(file);
         src = rev;
       }
-      if (!src) return { imgEl: null as HTMLImageElement | null, width: 0, height: 0, sharpness: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
+      if (!src) return { imgEl: null as HTMLImageElement | null, width: 0, height: 0, sharpness: 0, laplacianVar: 0, whiteBgRatio: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
       try {
         const el = await loadImg(src);
         const w = el.naturalWidth || el.width;
@@ -1170,18 +1322,20 @@ export async function localVerifyProductImage(
           width: w,
           height: h,
           sharpness: px.sharpness,
+          laplacianVar: px.laplacianVar,
+          whiteBgRatio: px.whiteBgRatio,
           darkPixelRatio: px.darkPixelRatio,
           preview: snapshotDataUrl || c.toDataURL('image/jpeg', 0.86),
         };
       } catch {
-        return { imgEl: null, width: 0, height: 0, sharpness: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
+        return { imgEl: null, width: 0, height: 0, sharpness: 0, laplacianVar: 0, whiteBgRatio: 0, darkPixelRatio: 0, preview: snapshotDataUrl || null };
       } finally {
         if (rev) URL.revokeObjectURL(rev);
       }
     })(),
   ]);
   const editingTools = scanEditingTools(rawLatin1);
-  const { imgEl, width, height, sharpness, darkPixelRatio, preview: previewBase64 } = loadedVisual;
+  const { imgEl, width, height, sharpness, laplacianVar, whiteBgRatio, darkPixelRatio, preview: previewBase64 } = loadedVisual;
 
   emitStep(
     scanId,
@@ -1221,6 +1375,8 @@ export async function localVerifyProductImage(
     serialNumber,
     editingTools,
     sharpness,
+    laplacianVar,
+    whiteBgRatio,
     width,
     height,
     darkPixelRatio,
