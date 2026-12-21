@@ -43,6 +43,7 @@ export function ReportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiDiagnosticError | null>(null);
   const [explainLang, setExplainLang] = useState<'en' | 'ta'>(settings.defaultLanguage);
+  const [compareView, setCompareView] = useState<'side' | 'overlay'>('side');
   const [copiedId, setCopiedId] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
@@ -296,8 +297,102 @@ export function ReportPage() {
         </div>
       </div>
 
+      {/* Reference Comparison Visual Diff (when sourceKind === 'REFERENCE_COMPARE') */}
+      {report.metadataJson?.sourceKind === 'REFERENCE_COMPARE' &&
+        typeof report.metadataJson.originalPreviewBase64 === 'string' &&
+        typeof report.metadataJson.suspectPreviewBase64 === 'string' && (
+          <div className="saas-card space-y-5 p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
+                  Original vs Suspect Reference Comparison
+                </h2>
+                <p className="text-xs text-[#64748B] dark:text-slate-400">
+                  Amber = moderate deviation · Crimson = major structural mismatch
+                </p>
+              </div>
+              <div className="inline-flex rounded-full border border-slate-200 bg-[#F9FAFB] p-1 dark:border-slate-800 dark:bg-[#0B0F14]">
+                <button
+                  type="button"
+                  onClick={() => setCompareView('side')}
+                  className={[
+                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition',
+                    compareView === 'side'
+                      ? 'bg-[#A3E635] text-[#111827]'
+                      : 'text-[#475569] dark:text-slate-400',
+                  ].join(' ')}
+                >
+                  Side-by-Side
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCompareView('overlay')}
+                  className={[
+                    'rounded-full px-3.5 py-1.5 text-xs font-semibold transition',
+                    compareView === 'overlay'
+                      ? 'bg-[#A3E635] text-[#111827]'
+                      : 'text-[#475569] dark:text-slate-400',
+                  ].join(' ')}
+                >
+                  Anomaly Overlay
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: 'AI Feature Match', value: Number(report.metadataJson.embeddingScore ?? 0) },
+                { label: 'Color & Finish', value: Number(report.metadataJson.colorScore ?? 0) },
+                { label: 'Edge & Structure', value: Number(report.metadataJson.structureScore ?? 0) },
+                { label: 'Category Match', value: Number(report.metadataJson.categoryScore ?? 0) },
+              ].map((m) => (
+                <div
+                  key={m.label}
+                  className="rounded-2xl border border-slate-200/80 bg-[#F9FAFB] p-3 text-center dark:border-slate-800 dark:bg-[#0B0F14]"
+                >
+                  <div className="font-mono text-[10px] uppercase text-[#64748B]">{m.label}</div>
+                  <div className="mt-0.5 font-display text-lg font-extrabold text-[#1E293B] dark:text-[#F8FAFC]">
+                    {m.value}%
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {compareView === 'side' ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5 text-center">
+                  <span className="inline-block rounded-full bg-emerald-50 px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    Official Reference
+                  </span>
+                  <img
+                    src={report.metadataJson.originalPreviewBase64}
+                    alt="Official reference"
+                    className="mx-auto max-h-72 rounded-2xl border border-slate-200 bg-white object-contain dark:border-slate-800"
+                  />
+                </div>
+                <div className="space-y-1.5 text-center">
+                  <span className="inline-block rounded-full bg-slate-100 px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                    Suspect Photo
+                  </span>
+                  <img
+                    src={report.metadataJson.suspectPreviewBase64}
+                    alt="Suspect photo"
+                    className="mx-auto max-h-72 rounded-2xl border border-slate-200 bg-white object-contain dark:border-slate-800"
+                  />
+                </div>
+              </div>
+            ) : (
+              <img
+                src={String(report.metadataJson.diffOverlayBase64 || report.elaHeatmapBase64 || report.metadataJson.suspectPreviewBase64)}
+                alt="4x4 anomaly highlight overlay"
+                className="mx-auto max-h-80 rounded-2xl border border-slate-200 bg-white object-contain dark:border-slate-800"
+              />
+            )}
+          </div>
+        )}
+
       {/* Captured Photo / 3D WebGL Snapshot Preview (when no ELA heatmap is shown) */}
-      {originalPreview && !report.elaHeatmapBase64 && (
+      {report.metadataJson?.sourceKind !== 'REFERENCE_COMPARE' && originalPreview && !report.elaHeatmapBase64 && (
         <div className="saas-card space-y-2 p-6">
           <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
             {report.metadataJson?.sourceKind === 'MODEL_3D'
@@ -312,8 +407,8 @@ export function ReportPage() {
         </div>
       )}
 
-      {/* ELA Heatmap Comparison (when available) */}
-      {originalPreview && report.elaHeatmapBase64 && (
+      {/* ELA Heatmap Comparison (when available, non-compare reports) */}
+      {report.metadataJson?.sourceKind !== 'REFERENCE_COMPARE' && originalPreview && report.elaHeatmapBase64 && (
         <div className="saas-card p-6">
           <HeatmapCompare
             originalSrc={originalPreview}

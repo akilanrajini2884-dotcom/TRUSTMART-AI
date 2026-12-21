@@ -7,15 +7,27 @@ import type {
 } from '../services/api';
 
 const DB_NAME = 'trustmark_ai_db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 const STORE_PRODUCTS = 'trusted_products';
 const STORE_CERTIFICATES = 'trusted_certificates';
 const STORE_REPORTS = 'reports';
 const STORE_PASSPORTS = 'passports';
+const STORE_CUSTOM_REFS = 'custom_references';
 
 const FALLBACK_REPORTS_KEY = 'trustmark_v3_reports';
 const FALLBACK_PASSPORTS_KEY = 'trustmark_v3_passports';
+const FALLBACK_CUSTOM_REFS_KEY = 'trustmark_v3_custom_refs';
+
+export interface CustomReferenceRecord {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  imageBase64: string;
+  notes: string;
+  createdAt: string;
+}
 
 export interface RichProductRecord extends TrustedProductRecord {
   asin?: string;
@@ -554,6 +566,7 @@ let seedPromise: Promise<void> | null = null;
 let seedDone = false;
 let memoryReports: VerificationLogRecord[] | null = null;
 let memoryPassports: DigitalPassportRecord[] | null = null;
+let memoryCustomRefs: CustomReferenceRecord[] | null = null;
 
 function withTimeout<T>(promise: Promise<T>, fallback: T, ms = IDB_TIMEOUT_MS): Promise<T> {
   return new Promise((resolve) => {
@@ -631,6 +644,11 @@ function openDb(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(STORE_PASSPORTS)) {
           const pps = db.createObjectStore(STORE_PASSPORTS, { keyPath: 'passportHash' });
           pps.createIndex('issuedAt', 'verifiedAt', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains(STORE_CUSTOM_REFS)) {
+          const crs = db.createObjectStore(STORE_CUSTOM_REFS, { keyPath: 'id' });
+          crs.createIndex('createdAt', 'createdAt', { unique: false });
         }
       };
       req.onsuccess = () => {
@@ -738,6 +756,7 @@ function readFallback<T>(key: string): T[] {
   }
   if (key === FALLBACK_REPORTS_KEY && memoryReports) return memoryReports as unknown as T[];
   if (key === FALLBACK_PASSPORTS_KEY && memoryPassports) return memoryPassports as unknown as T[];
+  if (key === FALLBACK_CUSTOM_REFS_KEY && memoryCustomRefs) return memoryCustomRefs as unknown as T[];
   return [];
 }
 
@@ -747,6 +766,8 @@ function writeFallback<T>(key: string, items: T[]): void {
     memoryReports = sliced as unknown as VerificationLogRecord[];
   } else if (key === FALLBACK_PASSPORTS_KEY) {
     memoryPassports = sliced as unknown as DigitalPassportRecord[];
+  } else if (key === FALLBACK_CUSTOM_REFS_KEY) {
+    memoryCustomRefs = sliced as unknown as CustomReferenceRecord[];
   }
   try {
     localStorage.setItem(key, JSON.stringify(sliced));
@@ -1094,6 +1115,136 @@ export async function dbClearAndReseed(): Promise<void> {
   } else {
     writeFallback(FALLBACK_REPORTS_KEY, buildInitialReports());
     writeFallback(FALLBACK_PASSPORTS_KEY, buildInitialPassports());
+  }
+  notifyDbUpdated();
+}
+
+/* --------------------- Custom Reference Vault (max 600px JPEG) ------------- */
+
+export async function compressReferenceImage(source: File | string): Promise<string> {
+  let srcUrl = '';
+  let revokeUrl = false;
+  if (typeof source === 'string') {
+    srcUrl = source;
+  } else {
+    srcUrl = URL.createObjectURL(source);
+    revokeUrl = true;
+  }
+
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not decode reference image.'));
+      el.src = srcUrl;
+    });
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const scale = Math.min(1, 600 / Math.max(1, w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(64, Math.round(w * scale));
+    canvas.height = Math.max(64, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable.');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    if (revokeUrl) URL.revokeObjectURL(srcUrl);
+  }
+}
+
+export async function saveCustomReference(input: {
+  id?: string;
+  name: string;
+  brand: string;
+  category?: string;
+  imageSource: File | string;
+  notes?: string;
+}): Promise<CustomReferenceRecord> {
+  const imageBase64 = await compressReferenceImage(input.imageSource);
+  const record: CustomReferenceRecord = {
+    id: input.id || `ref-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: input.name.trim() || 'Saved Reference',
+    brand: input.brand.trim() || 'Custom',
+    category: (input.category || 'other').trim(),
+    imageBase64,
+    notes: (input.notes || '').trim(),
+    createdAt: new Date().toISOString(),
+  };
+
+  const db = await openDb();
+  if (db && db.objectStoreNames.contains(STORE_CUSTOM_REFS)) {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_CUSTOM_REFS, 'readwrite');
+          tx.objectStore(STORE_CUSTOM_REFS).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
+  } else {
+    const existing = readFallback<CustomReferenceRecord>(FALLBACK_CUSTOM_REFS_KEY).filter(
+      (r) => r.id !== record.id,
+    );
+    writeFallback(FALLBACK_CUSTOM_REFS_KEY, [record, ...existing]);
+  }
+  notifyDbUpdated();
+  return record;
+}
+
+export async function getCustomReferences(): Promise<CustomReferenceRecord[]> {
+  let list: CustomReferenceRecord[] = [];
+  const db = await openDb();
+  if (db && db.objectStoreNames.contains(STORE_CUSTOM_REFS)) {
+    list = await withTimeout(
+      new Promise<CustomReferenceRecord[]>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_CUSTOM_REFS, 'readonly');
+          const req = tx.objectStore(STORE_CUSTOM_REFS).getAll();
+          req.onsuccess = () => resolve((req.result as CustomReferenceRecord[]) ?? []);
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      }),
+      [],
+    );
+  } else {
+    list = readFallback<CustomReferenceRecord>(FALLBACK_CUSTOM_REFS_KEY);
+  }
+  list.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return list;
+}
+
+export async function deleteCustomReference(id: string): Promise<void> {
+  const db = await openDb();
+  if (db && db.objectStoreNames.contains(STORE_CUSTOM_REFS)) {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_CUSTOM_REFS, 'readwrite');
+          tx.objectStore(STORE_CUSTOM_REFS).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
+  } else {
+    const next = readFallback<CustomReferenceRecord>(FALLBACK_CUSTOM_REFS_KEY).filter(
+      (r) => r.id !== id,
+    );
+    writeFallback(FALLBACK_CUSTOM_REFS_KEY, next);
   }
   notifyDbUpdated();
 }

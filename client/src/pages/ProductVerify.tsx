@@ -6,6 +6,7 @@ import {
   Box,
   Camera,
   CheckCircle2,
+  GitCompareArrows,
   Image as ImageIcon,
   Loader2,
   ShieldAlert,
@@ -19,6 +20,7 @@ import {
   applyProgressEvent,
   createInitialPipeline,
 } from '../components/PipelineStepper';
+import { ReferenceComparePanel } from '../components/ReferenceComparePanel';
 import { TrustGauge } from '../components/TrustGauge';
 import type {
   CustomModelFormat,
@@ -64,6 +66,7 @@ export function ProductVerify() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [mode, setMode] = useState<'single' | 'compare' | 'studio3d'>('single');
   const [products, setProducts] = useState<TrustedProductRecord[]>([]);
   // Default mode: "Auto-Identify Any Product / 3D Model"
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -123,6 +126,7 @@ export function ProductVerify() {
     }
 
     const fmt3d = get3dFormat(incoming.name);
+    if (fmt3d) setMode('studio3d');
     setFile(incoming);
     setCustom3dFormat(fmt3d);
     if (fmt3d || incoming.type.startsWith('image/')) {
@@ -217,13 +221,72 @@ export function ProductVerify() {
           3D Model &amp; Product Verification
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-[#94A3B8]">
-          Upload any product photo or 3D CAD file (.GLB, .GLTF, .OBJ, .STL). MobileNet v2
-          identifies the actual object and audits mesh topology, normals, UVs, and reference match.
+          Verify single product photos, compare any suspect item side-by-side against an official
+          reference, or inspect 3D CAD files (.GLB, .GLTF, .OBJ, .STL).
         </p>
       </div>
 
-      {/* Live 3D WebGL Preview (auto-renders custom uploaded 3D model or selected reference) */}
-      {(custom3dFormat && previewUrl) || selectedProduct ? (
+      {/* 3DVerse Mode Switcher Dock */}
+      <div className="flex flex-wrap gap-2">
+        <div
+          role="tablist"
+          aria-label="Product verification modes"
+          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-[#131A22]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'single'}
+            onClick={() => setMode('single')}
+            className={[
+              'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs transition sm:text-sm',
+              mode === 'single'
+                ? 'bg-gradient-to-r from-[#D9F99D] to-[#BEF264] font-semibold text-[#111827] shadow-[0_4px_12px_rgba(132,204,22,0.3)]'
+                : 'font-medium text-[#475569] hover:text-[#1E293B] dark:text-slate-300 dark:hover:text-[#F8FAFC]',
+            ].join(' ')}
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <span>Single AI Scan</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'compare'}
+            onClick={() => setMode('compare')}
+            className={[
+              'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs transition sm:text-sm',
+              mode === 'compare'
+                ? 'bg-gradient-to-r from-[#C4F936] to-[#A3E635] font-semibold text-[#111827] shadow-[0_4px_14px_rgba(163,230,53,0.45)]'
+                : 'font-medium text-[#475569] hover:text-[#1E293B] dark:text-slate-300 dark:hover:text-[#F8FAFC]',
+            ].join(' ')}
+          >
+            <GitCompareArrows className="h-4 w-4" />
+            <span>Original vs Fake Compare</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'studio3d'}
+            onClick={() => setMode('studio3d')}
+            className={[
+              'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs transition sm:text-sm',
+              mode === 'studio3d'
+                ? 'bg-gradient-to-r from-[#D9F99D] to-[#BEF264] font-semibold text-[#111827] shadow-[0_4px_12px_rgba(132,204,22,0.3)]'
+                : 'font-medium text-[#475569] hover:text-[#1E293B] dark:text-slate-300 dark:hover:text-[#F8FAFC]',
+            ].join(' ')}
+          >
+            <Box className="h-4 w-4" />
+            <span>3D Studio</span>
+          </button>
+        </div>
+      </div>
+
+      {mode === 'compare' ? (
+        <ReferenceComparePanel />
+      ) : (
+        <>
+          {/* Live 3D WebGL Preview (3D Studio mode or when a custom 3D model is loaded) */}
+          {((mode === 'studio3d' && (selectedProduct || (custom3dFormat && previewUrl))) || (custom3dFormat && previewUrl)) ? (
         <div className="saas-card p-4">
           <Suspense
             fallback={
@@ -341,7 +404,7 @@ export function ProductVerify() {
               className={[
                 'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition',
                 dragActive
-                  ? 'border-[#84CC16] bg-[#ECFCCB]/70 dark:bg-[#ECFCCB]0/10'
+                  ? 'border-[#84CC16] bg-[#ECFCCB]/70 dark:bg-[#A3E635]/10'
                   : 'border-slate-300 bg-[#F9FAFB] hover:border-[#84CC16]/60 dark:border-slate-800 dark:bg-[#0B0F14]',
               ].join(' ')}
             >
@@ -482,7 +545,7 @@ export function ProductVerify() {
                       {topPredictions.map((p, i) => (
                         <span
                           key={i}
-                          className="rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#BEF264]"
+                          className="rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:text-[#BEF264]"
                         >
                           {p.label} ({p.confidence}%)
                         </span>
@@ -545,6 +608,8 @@ export function ProductVerify() {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

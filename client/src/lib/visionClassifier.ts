@@ -27,10 +27,21 @@ type MobileNetModel = {
     img: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement | ImageData,
     topk?: number,
   ) => Promise<Array<{ className: string; probability: number }>>;
+  infer: (
+    img: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement | ImageData,
+    embedding?: boolean,
+  ) => {
+    dataSync: () => Float32Array | Int32Array | Uint8Array;
+    dispose?: () => void;
+    shape?: number[];
+  };
 };
 
+type TfModule = typeof import('@tensorflow/tfjs');
+
 let cachedModel: MobileNetModel | null = null;
-let loadPromise: Promise<MobileNetModel | null> | null = null;
+let cachedTf: TfModule | null = null;
+let loadPromise: Promise<{ tf: TfModule; model: MobileNetModel } | null> | null = null;
 
 function cleanLabel(raw: string): string {
   const first = raw.split(',')[0]?.trim() || raw.trim();
@@ -121,8 +132,8 @@ export function evaluateReferenceMismatch(
   return { isMismatch: false, reason: null };
 }
 
-async function getMobileNet(): Promise<MobileNetModel | null> {
-  if (cachedModel) return cachedModel;
+export async function getMobileNetAndTf(): Promise<{ tf: TfModule; model: MobileNetModel } | null> {
+  if (cachedModel && cachedTf) return { tf: cachedTf, model: cachedModel };
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
@@ -130,15 +141,22 @@ async function getMobileNet(): Promise<MobileNetModel | null> {
       const tf = await import('@tensorflow/tfjs');
       await tf.ready();
       const mobilenet = await import('@tensorflow-models/mobilenet');
-      const model = await mobilenet.load({ version: 2, alpha: 0.5 });
+      const model = (await mobilenet.load({ version: 2, alpha: 0.5 })) as unknown as MobileNetModel;
+      cachedTf = tf;
       cachedModel = model;
-      return model;
+      return { tf, model };
     } catch {
+      loadPromise = null;
       return null;
     }
   })();
 
   return loadPromise;
+}
+
+async function getMobileNet(): Promise<MobileNetModel | null> {
+  const loaded = await getMobileNetAndTf();
+  return loaded?.model ?? null;
 }
 
 /**
