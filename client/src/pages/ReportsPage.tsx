@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Box,
@@ -11,8 +11,10 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { getOfficialStatusMeta } from '../components/TrustGauge';
+import { clearAllReports, deleteReport } from '../lib/localDb';
 import {
   fetchReports,
   fetchStats,
@@ -41,7 +43,7 @@ function getTypeMeta(type: VerificationType) {
         label: 'PRODUCT',
         icon: Box,
         classes:
-          'border-[#D9F99D] bg-[#ECFCCB] text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#BEF264]',
+          'border-[#D9F99D] bg-[#ECFCCB] text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:text-[#BEF264]',
       };
     case 'CERTIFICATE':
       return {
@@ -104,6 +106,37 @@ export function ReportsPage() {
     return () => window.removeEventListener('trustmark-db-updated', onUpdated);
   }, [loadData, typeFilter, query]);
 
+  const recalcStatsFromList = (list: VerificationLogRecord[]): DashboardStats => ({
+    totalScans: list.length,
+    verifiedCount: list.filter((r) => r.status === 'VERIFIED').length,
+    suspiciousCount: list.filter((r) => r.status === 'SUSPICIOUS').length,
+    highRiskCount: list.filter((r) => r.status === 'HIGH_RISK').length,
+    unableToVerifyCount: list.filter((r) => r.status === 'UNABLE_TO_VERIFY').length,
+    tamperChecks: list.filter((r) => r.type === 'CERTIFICATE').length,
+    avgTrustScore:
+      list.length > 0 ? Math.round(list.reduce((acc, r) => acc + r.trustScore, 0) / list.length) : 0,
+    totalProducts: stats?.totalProducts ?? 0,
+    totalCertificates: stats?.totalCertificates ?? 0,
+    totalPassports: stats?.totalPassports ?? 0,
+  });
+
+  const handleDeleteRow = async (id: string) => {
+    if (!window.confirm('Delete this verification report permanently?')) return;
+    await deleteReport(id);
+    setReports((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      setStats(recalcStatsFromList(next));
+      return next;
+    });
+  };
+
+  const handleClearAll = async () => {
+    if (!window.confirm('Delete ALL verification reports permanently? This cannot be undone.')) return;
+    await clearAllReports();
+    setReports([]);
+    setStats(recalcStatsFromList([]));
+  };
+
   return (
     <div className="space-y-6 pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -138,6 +171,16 @@ export function ReportsPage() {
             />
             <span>Refresh</span>
           </button>
+          {reports.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleClearAll()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear All</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -266,13 +309,24 @@ export function ReportsPage() {
                         {formatDate(item.createdAt)}
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <Link
-                          to={`/report/${item.id}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-3.5 py-1.5 font-semibold text-[#3F6212] transition hover:bg-[#84CC16] hover:text-white dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#BEF264]"
-                        >
-                          <span>View Report</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </Link>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Link
+                            to={`/report/${item.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-3.5 py-1.5 font-semibold text-[#3F6212] transition hover:bg-[#84CC16] hover:text-white dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:text-[#BEF264]"
+                          >
+                            <span>View Report</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteRow(item.id)}
+                            aria-label="Delete report"
+                            title="Delete report"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-[#0B0F14] dark:text-slate-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -313,13 +367,24 @@ export function ReportsPage() {
                     <span className={`font-mono text-sm font-bold ${statusMeta.textClass}`}>
                       Score: {item.trustScore}%
                     </span>
-                    <Link
-                      to={`/report/${item.id}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-3 py-1.5 text-xs font-semibold text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#ECFCCB]0/15 dark:text-[#BEF264]"
-                    >
-                      <span>View Report</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
+                    <div className="inline-flex items-center gap-1.5">
+                      <Link
+                        to={`/report/${item.id}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#D9F99D] bg-[#ECFCCB] px-3 py-1.5 text-xs font-semibold text-[#3F6212] dark:border-[#A3E635]/30 dark:bg-[#A3E635]/15 dark:text-[#BEF264]"
+                      >
+                        <span>View Report</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteRow(item.id)}
+                        aria-label="Delete report"
+                        title="Delete report"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:bg-[#0B0F14] dark:text-slate-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

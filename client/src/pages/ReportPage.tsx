@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,11 +11,13 @@ import {
   Lightbulb,
   Loader2,
   ShieldAlert,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import { HeatmapCompare } from '../components/HeatmapCompare';
 import { TrustGauge, getOfficialStatusMeta } from '../components/TrustGauge';
 import { useSettings } from '../context/SettingsContext';
+import { deleteReport } from '../lib/localDb';
 import {
   downloadReportPdfBlob,
   extractApiError,
@@ -38,6 +40,7 @@ function formatTimestamp(iso: string): string {
 
 export function ReportPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { settings } = useSettings();
   const [report, setReport] = useState<VerificationLogRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,6 +112,13 @@ export function ReportPage() {
     } finally {
       setDownloadingPdf(false);
     }
+  };
+
+  const handleDelete = async () => {
+    if (!report) return;
+    if (!window.confirm('Delete this verification report permanently?')) return;
+    await deleteReport(report.id);
+    navigate('/reports', { replace: true });
   };
 
   if (loading) {
@@ -191,6 +201,16 @@ export function ReportPage() {
               <Download className="h-4 w-4" />
             )}
             <span>Download PDF Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            aria-label="Delete report"
+            title="Delete report"
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Delete Report</span>
           </button>
         </div>
       </div>

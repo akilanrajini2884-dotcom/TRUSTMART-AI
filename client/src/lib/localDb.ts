@@ -18,6 +18,7 @@ const STORE_CUSTOM_REFS = 'custom_references';
 const FALLBACK_REPORTS_KEY = 'trustmark_v3_reports';
 const FALLBACK_PASSPORTS_KEY = 'trustmark_v3_passports';
 const FALLBACK_CUSTOM_REFS_KEY = 'trustmark_v3_custom_refs';
+const REPORTS_CLEARED_KEY = 'trustmark_reports_cleared';
 
 export interface CustomReferenceRecord {
   id: string;
@@ -719,7 +720,15 @@ function ensureSeeded(db: IDBDatabase): Promise<void> {
       0,
     );
 
-    if (reportCount === 0) {
+    const clearedByUser = (() => {
+      try {
+        return localStorage.getItem(REPORTS_CLEARED_KEY) === '1';
+      } catch {
+        return false;
+      }
+    })();
+
+    if (reportCount === 0 && !clearedByUser) {
       await withTimeout(
         new Promise<void>((resolve) => {
           try {
@@ -865,6 +874,11 @@ export function matchCertificateSync(
 }
 
 export async function saveLocalReport(report: VerificationLogRecord): Promise<VerificationLogRecord> {
+  try {
+    localStorage.removeItem(REPORTS_CLEARED_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
   reportCache.set(report.id, report);
   const db = await openDb();
   if (db) {
@@ -916,10 +930,17 @@ export async function listLocalReports(params?: {
     );
   }
   if (!db || reports.length === 0) {
+    const clearedByUser = (() => {
+      try {
+        return localStorage.getItem(REPORTS_CLEARED_KEY) === '1';
+      } catch {
+        return false;
+      }
+    })();
     const fallback = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
     if (fallback.length > 0) {
       reports = fallback;
-    } else if (!db) {
+    } else if (!db && !clearedByUser) {
       reports = buildInitialReports();
       writeFallback(FALLBACK_REPORTS_KEY, reports);
     }
@@ -983,6 +1004,64 @@ export async function getLocalReport(id: string): Promise<VerificationLogRecord 
 
   const all = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY);
   return all.find((r) => r.id === cleanId) ?? null;
+}
+
+export async function deleteReport(id: string): Promise<void> {
+  const cleanId = (id || '').trim();
+  if (!cleanId) return;
+  reportCache.delete(cleanId);
+
+  const db = await openDb();
+  if (db && db.objectStoreNames.contains(STORE_REPORTS)) {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readwrite');
+          tx.objectStore(STORE_REPORTS).delete(cleanId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
+  }
+  // Keep fallback/memory mirror in sync cleanly
+  const next = readFallback<VerificationLogRecord>(FALLBACK_REPORTS_KEY).filter(
+    (r) => r.id !== cleanId,
+  );
+  writeFallback(FALLBACK_REPORTS_KEY, next);
+  notifyDbUpdated();
+}
+
+export async function clearAllReports(): Promise<void> {
+  reportCache.clear();
+  memoryReports = [];
+  try {
+    localStorage.setItem(REPORTS_CLEARED_KEY, '1');
+    localStorage.setItem(FALLBACK_REPORTS_KEY, '[]');
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+
+  const db = await openDb();
+  if (db && db.objectStoreNames.contains(STORE_REPORTS)) {
+    await withTimeout(
+      new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction(STORE_REPORTS, 'readwrite');
+          tx.objectStore(STORE_REPORTS).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      }),
+      undefined,
+    );
+  }
+  notifyDbUpdated();
 }
 
 export async function saveLocalPassport(
@@ -1089,6 +1168,11 @@ export async function getLocalStats(): Promise<DashboardStats> {
 }
 
 export async function dbClearAndReseed(): Promise<void> {
+  try {
+    localStorage.removeItem(REPORTS_CLEARED_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
   reportCache.clear();
   passportCache.clear();
   productsCache = null;
