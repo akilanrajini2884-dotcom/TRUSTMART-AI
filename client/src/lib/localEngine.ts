@@ -90,12 +90,20 @@ export interface CertificateScoreInput {
   matchedCert?: TrustedCertificateRecord | null;
 }
 
+export interface CertificateScoreAdjustment {
+  label: string;
+  points: number;
+  detail: string;
+}
+
 export interface CertificateScoreOutput {
   rejected: boolean;
   trustScore: number;
   status: VerificationStatus;
   keywordHits: string[];
   wordCount: number;
+  scoreBreakdown: CertificateScoreAdjustment[];
+  highRiskSignals: string[];
   findings: FindingItem[];
   reasons: string[];
   suggestions: string[];
@@ -200,6 +208,14 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
       status: 'UNABLE_TO_VERIFY',
       keywordHits,
       wordCount,
+      scoreBreakdown: [
+        {
+          label: 'Certificate Gatekeeper',
+          points: 0,
+          detail: `Rejected before scoring — dark ${darkPct}%, light ${lightPct}%, OCR words ${wordCount}, keywords ${keywordHits.length}.`,
+        },
+      ],
+      highRiskSignals: [],
       findings: [
         {
           label: 'Non-Certificate Rejection Gate',
@@ -217,69 +233,115 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
     };
   }
 
-  // VALID CERTIFICATE -> Compute Real Dynamic Score from measured signals
-  let score = 62;
+  // VALID CERTIFICATE -> Dynamic scoring with transparent +/- breakdown
+  // Rule: HIGH_RISK requires at least 2 independent tampering signals (or a REVOKED/EXPIRED registry match).
+  const baseScore = 68;
+  let score = baseScore;
+  const scoreBreakdown: CertificateScoreAdjustment[] = [
+    {
+      label: 'Document Gatekeeper Baseline',
+      points: baseScore,
+      detail: `Passed certificate layout check (${lightPct}% light background, ${darkPct}% dark pixels).`,
+    },
+  ];
+  const highRiskSignals: string[] = [];
   const findings: FindingItem[] = [];
   const reasons: string[] = [];
 
-  // Document structure & paper cleanliness
-  if (input.lightPaperRatio >= 0.45 && Math.min(input.width, input.height) >= 650) {
-    score += 12;
-    findings.push({
-      label: 'Document Layout & Resolution',
-      status: 'pass',
-      detail: `"${input.fileName}" · ${input.width}×${input.height} px · ${sizeKb} KB · ${lightPct}% light background (+12 pts).`,
-    });
+  const pushAdj = (label: string, points: number, detail: string) => {
+    score += points;
+    scoreBreakdown.push({ label, points, detail });
+  };
+
+  // 1. Document layout & resolution
+  if (input.lightPaperRatio >= 0.40 && Math.min(input.width, input.height) >= 600) {
+    const detail = `"${input.fileName}" · ${input.width}×${input.height} px · ${sizeKb} KB · ${lightPct}% light background (+12 pts).`;
+    pushAdj('Layout & Resolution', 12, detail);
+    findings.push({ label: 'Document Layout & Resolution', status: 'pass', detail });
   } else {
-    score += 4;
-    findings.push({
-      label: 'Document Layout & Resolution',
-      status: 'warn',
-      detail: `"${input.fileName}" · ${input.width}×${input.height} px · ${sizeKb} KB · ${lightPct}% light background.`,
-    });
+    const detail = `"${input.fileName}" · ${input.width}×${input.height} px · ${sizeKb} KB · ${lightPct}% light background (+6 pts).`;
+    pushAdj('Layout & Resolution', 6, detail);
+    findings.push({ label: 'Document Layout & Resolution', status: 'warn', detail });
   }
 
-  // OCR certificate keywords boost
-  const kwBoost = Math.min(18, keywordHits.length * 4);
-  score += kwBoost;
-  findings.push({
-    label: 'OCR Certificate Keywords',
-    status: keywordHits.length >= 2 ? 'pass' : 'warn',
-    detail: `Extracted ${wordCount} words with ${keywordHits.length} keyword match(es): ${keywordHits.slice(0, 6).join(', ') || 'none'} (+${kwBoost} pts).`,
-  });
+  // 2. OCR certificate keywords (never triggers HIGH_RISK alone; low OCR gets manual verification note)
+  const lowOcrCleanDoc = input.hotspotBlocks === 0 && wordCount < 5;
+  if (keywordHits.length >= 3) {
+    const pts = Math.min(16, 10 + (keywordHits.length - 2) * 2);
+    const detail = `Extracted ${wordCount} words with ${keywordHits.length} keyword match(es): ${keywordHits.slice(0, 6).join(', ')} (+${pts} pts).`;
+    pushAdj('OCR Keywords', pts, detail);
+    findings.push({ label: 'OCR Certificate Keywords', status: 'pass', detail });
+  } else if (keywordHits.length >= 1) {
+    const pts = keywordHits.length === 2 ? 10 : 6;
+    const detail = `Extracted ${wordCount} words with ${keywordHits.length} keyword match(es): ${keywordHits.join(', ')} (+${pts} pts).`;
+    pushAdj('OCR Keywords', pts, detail);
+    findings.push({
+      label: 'OCR Certificate Keywords',
+      status: keywordHits.length >= 2 ? 'pass' : 'warn',
+      detail,
+    });
+  } else {
+    const detail = lowOcrCleanDoc
+      ? `Low OCR readability (${wordCount} words) — verify manually. Clean 0-hotspot document was not penalized.`
+      : `Low OCR readability (${wordCount} words, 0 certificate keywords detected) — verify manually.`;
+    const pen = lowOcrCleanDoc ? 0 : -4;
+    pushAdj('OCR Readability', pen, detail);
+    findings.push({ label: 'OCR Certificate Keywords', status: 'warn', detail });
+    reasons.push('Low OCR readability — verify issuer name, date, and holder details manually.');
+  }
 
-  // Uniform ELA consistency
-  const elaTamperHigh = input.hotspotBlocks >= 3 || input.peakEla >= 18;
-  const elaTamperMed = input.hotspotBlocks >= 2 || input.peakEla >= 12 || input.meanEla >= 9;
+  // 3. ELA 8×8 grid tampering check
+  const elaTamperHigh = input.hotspotBlocks >= 3 || (input.hotspotBlocks >= 2 && input.peakEla >= 18);
+  const elaTamperMed = !elaTamperHigh && (input.hotspotBlocks >= 1 || input.peakEla >= 13 || input.meanEla >= 9);
   if (elaTamperHigh) {
-    const pen = Math.min(35, Math.max(20, Math.round(input.hotspotBlocks * 5 + input.peakEla * 0.6)));
-    score -= pen;
-    const msg = `ELA 8×8 grid flagged ${input.hotspotBlocks} localized hotspot block(s) (${input.hotspotPct}%, mean ${input.meanEla}, peak ${input.peakEla}) (−${pen} pts).`;
-    findings.push({ label: 'ELA Tampering Heatmap', status: 'fail', detail: msg });
-    reasons.push(msg);
+    const pen = Math.min(30, Math.max(22, Math.round(input.hotspotBlocks * 5 + input.peakEla * 0.4)));
+    const detail = `ELA 8×8 grid flagged ${input.hotspotBlocks} localized hotspot block(s) (${input.hotspotPct}%, mean ${input.meanEla}, peak ${input.peakEla}) (−${pen} pts).`;
+    pushAdj('ELA Tampering Hotspots', -pen, detail);
+    highRiskSignals.push(`ELA hotspots (${input.hotspotBlocks} blocks, peak ${input.peakEla})`);
+    findings.push({ label: 'ELA Tampering Heatmap', status: 'fail', detail });
+    reasons.push(detail);
   } else if (elaTamperMed) {
-    const pen = Math.min(22, Math.max(15, Math.round(input.hotspotBlocks * 4 + input.meanEla * 0.7)));
-    score -= pen;
-    const msg = `Moderate ELA compression variance: mean ${input.meanEla}, peak ${input.peakEla}, ${input.hotspotBlocks} hotspot block(s) (${input.hotspotPct}%) (−${pen} pts).`;
-    findings.push({ label: 'ELA Tampering Heatmap', status: 'warn', detail: msg });
-    reasons.push(msg);
+    const pen = Math.min(14, Math.max(8, Math.round(input.hotspotBlocks * 4 + input.meanEla * 0.5)));
+    const detail = `Moderate ELA compression variance: mean ${input.meanEla}, peak ${input.peakEla}, ${input.hotspotBlocks} hotspot block(s) (${input.hotspotPct}%) (−${pen} pts).`;
+    pushAdj('ELA Variance', -pen, detail);
+    findings.push({ label: 'ELA Tampering Heatmap', status: 'warn', detail });
+    reasons.push(detail);
   } else {
-    score += 6;
-    findings.push({
-      label: 'ELA Tampering Heatmap',
-      status: 'pass',
-      detail: `Uniform compression across 8×8 grid (mean ${input.meanEla}, std ${input.stdEla}, peak ${input.peakEla}, ${input.hotspotBlocks} hotspots / ${input.hotspotPct}%) (+6 pts).`,
-    });
+    const detail = `Uniform compression across 8×8 grid (mean ${input.meanEla}, std ${input.stdEla}, peak ${input.peakEla}, 0 hotspots) (+8 pts).`;
+    pushAdj('ELA Uniformity', 8, detail);
+    findings.push({ label: 'ELA Tampering Heatmap', status: 'pass', detail });
   }
 
-  // Raw editing tool signatures (-35 to -45)
-  if (input.editingTools.length > 0) {
-    const pen = Math.min(45, 35 + (input.editingTools.length - 1) * 5);
-    score -= pen;
-    const msg = `Detected editing software signature inside file headers: ${input.editingTools.join(', ')} (−${pen} pts).`;
-    findings.push({ label: 'Raw Metadata / Editor Scan', status: 'fail', detail: msg });
-    reasons.push(msg);
+  // 4. Metadata / editor scan: design exports (Canva/Docs/Illustrator) are mild caution unless ELA hotspots or mismatches exist
+  const designToolRegex = /\b(canva|docs|google\s*docs|illustrator|coreldraw|smallpdf|ilovepdf|sejda|foxit|acrobat|figma)\b/i;
+  const designTools = input.editingTools.filter((t) => designToolRegex.test(t));
+  const photoEditors = input.editingTools.filter((t) => !designToolRegex.test(t));
+
+  if (photoEditors.length > 0) {
+    const pen = Math.min(34, 28 + (photoEditors.length - 1) * 3);
+    const detail = `Photo-editing software signature detected in file headers: ${photoEditors.join(', ')} (−${pen} pts).`;
+    pushAdj('Photo-Editor Metadata', -pen, detail);
+    highRiskSignals.push(`Editing tool metadata (${photoEditors.join(', ')})`);
+    findings.push({ label: 'Raw Metadata / Editor Scan', status: 'fail', detail });
+    reasons.push(detail);
+  } else if (designTools.length > 0) {
+    const hasCorroboratingIssue = elaTamperHigh || elaTamperMed || Boolean(input.certNumberInput?.trim() && !input.matchedCert);
+    if (hasCorroboratingIssue) {
+      const pen = 24;
+      const detail = `Design-tool export (${designTools.join(', ')}) combined with ELA or ID anomalies (−${pen} pts).`;
+      pushAdj('Design Export + Anomaly', -pen, detail);
+      highRiskSignals.push(`Design tool + anomaly (${designTools.join(', ')})`);
+      findings.push({ label: 'Raw Metadata / Editor Scan', status: 'fail', detail });
+      reasons.push(detail);
+    } else {
+      const pen = 8;
+      const detail = `Exported from design tool (${designTools.join(', ')}) — mild caution only (common on legitimate certificates, no ELA hotspots found) (−${pen} pts).`;
+      pushAdj('Design-Tool Export', -pen, detail);
+      findings.push({ label: 'Raw Metadata / Editor Scan', status: 'warn', detail });
+      reasons.push(`Design-tool export detected (${designTools.join(', ')}); no pixel tampering hotspots found.`);
+    }
   } else {
+    pushAdj('Metadata Clean', 0, `No Photoshop, Canva, PicsArt, GIMP, or PDF-editor signatures detected in "${input.fileName}".`);
     findings.push({
       label: 'Raw Metadata / Editor Scan',
       status: 'pass',
@@ -287,58 +349,76 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
     });
   }
 
-  // Heavy compression / WhatsApp forward (-12 to -20)
+  // 5. Mild compression / forward / resolution note (never causes HIGH_RISK on its own)
   const isForwarded = /whatsapp/i.test(input.fileName);
   const isLowRes = Math.min(input.width, input.height) < 600;
   const isTiny = input.fileSizeBytes < 40_000;
   if (isForwarded || isLowRes || isTiny) {
-    const pen = Math.min(20, 12 + (isLowRes ? 4 : 0) + (isTiny ? 4 : 0));
-    score -= pen;
-    const msg = `Compression/quality flag: ${[
+    const pen = Math.min(10, 4 + (isLowRes ? 3 : 0) + (isTiny ? 3 : 0));
+    const detail = `Compression/quality note: ${[
       ...(isForwarded ? ['WhatsApp forwarded'] : []),
       ...(isLowRes ? [`low resolution ${input.width}×${input.height}px`] : []),
-      ...(isTiny ? [`tiny file ${sizeKb}KB`] : []),
+      ...(isTiny ? [`small file ${sizeKb}KB`] : []),
     ].join(', ')} (−${pen} pts).`;
-    findings.push({ label: 'Compression & Forward Check', status: 'warn', detail: msg });
-    reasons.push(msg);
+    pushAdj('Compression / Resolution', -pen, detail);
+    findings.push({ label: 'Compression & Forward Check', status: 'warn', detail });
+    reasons.push(detail);
   }
 
-  // Registry verification
+  // 6. Registry verification
   const matched = input.matchedCert ?? null;
+  let authoritativeRevoked = false;
   if (matched) {
     if (matched.status === 'REVOKED' || matched.status === 'EXPIRED') {
+      authoritativeRevoked = true;
+      const drop = Math.max(0, score - 20);
       score = Math.min(score, 20);
-      const msg = `Matched registry record ${matched.certNumber} is ${matched.status} (${matched.issuerName}).`;
-      findings.push({ label: 'Issuer Registry Verification', status: 'fail', detail: msg });
-      reasons.unshift(msg);
+      const detail = `Matched registry record ${matched.certNumber} is ${matched.status} (${matched.issuerName}).`;
+      scoreBreakdown.push({ label: `Registry ${matched.status}`, points: -drop, detail });
+      highRiskSignals.push(`Registry status ${matched.status} (${matched.certNumber})`);
+      findings.push({ label: 'Issuer Registry Verification', status: 'fail', detail });
+      reasons.unshift(detail);
     } else {
-      if (input.editingTools.length === 0) score += 8;
-      findings.push({
-        label: 'Issuer Registry Verification',
-        status: 'pass',
-        detail: `Matched ACTIVE certificate ${matched.certNumber} (${matched.holderName} — ${matched.issuerName}).`,
-      });
+      const detail = `Matched ACTIVE certificate ${matched.certNumber} (${matched.holderName} — ${matched.issuerName}) (+8 pts).`;
+      pushAdj('Registry ACTIVE Match', 8, detail);
+      findings.push({ label: 'Issuer Registry Verification', status: 'pass', detail });
     }
   } else if (input.certNumberInput?.trim()) {
-    score = Math.min(score, 46);
-    const msg = `Certificate ID "${input.certNumberInput.trim()}" was NOT found in the TrustedCertificate registry.`;
-    findings.push({ label: 'Issuer Registry Verification', status: 'fail', detail: msg });
-    reasons.unshift(msg);
+    const detail = `Certificate ID "${input.certNumberInput.trim()}" was not found in the local TrustedCertificate registry (−14 pts).`;
+    pushAdj('Registry ID Unmatched', -14, detail);
+    if (elaTamperHigh || photoEditors.length > 0) {
+      highRiskSignals.push(`Unmatched certificate ID (${input.certNumberInput.trim()})`);
+    }
+    findings.push({ label: 'Issuer Registry Verification', status: 'warn', detail });
+    reasons.unshift(detail);
   }
 
-  const trustScore = clamp(score, 5, 98);
-  const status: VerificationStatus =
-    matched && (matched.status === 'REVOKED' || matched.status === 'EXPIRED')
-      ? 'HIGH_RISK'
-      : trustScore >= 80
-        ? 'VERIFIED'
+  // Enforce >=2 independent signals guardrail for HIGH_RISK (unless explicitly REVOKED/EXPIRED)
+  const allowHighRisk = authoritativeRevoked || highRiskSignals.length >= 2;
+  let trustScore = clamp(score, 5, 98);
+  if (!allowHighRisk && trustScore < 52) {
+    const lift = 52 - trustScore;
+    trustScore = 52;
+    scoreBreakdown.push({
+      label: 'Single-Signal Guardrail',
+      points: lift,
+      detail: `Capped above HIGH_RISK because fewer than 2 independent tampering signals were found.`,
+    });
+  }
+
+  const status: VerificationStatus = authoritativeRevoked
+    ? 'HIGH_RISK'
+    : trustScore >= 80
+      ? 'VERIFIED'
+      : trustScore >= 50 && !allowHighRisk
+        ? 'SUSPICIOUS'
         : trustScore >= 50
           ? 'SUSPICIOUS'
           : 'HIGH_RISK';
 
   if (reasons.length === 0) {
     reasons.push(
-      `Valid document layout (${lightPct}% light paper), ${keywordHits.length} certificate keywords matched, uniform ELA (mean ${input.meanEla}), and zero editing tool traces.`,
+      `Valid document layout (${lightPct}% light paper), ${keywordHits.length} certificate keywords matched, uniform ELA (mean ${input.meanEla}), and zero tampering hotspots.`,
     );
   }
 
@@ -346,10 +426,12 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
     status === 'VERIFIED'
       ? [
           `Fingerprint SHA-256 (${input.sha256.slice(0, 12)}…) verified & stored uniquely.`,
+          ...(lowOcrCleanDoc ? ['Low OCR readability — double-check holder name and issuer manually.'] : []),
           'Download the full PDF verification report for employer verification.',
         ]
       : status === 'SUSPICIOUS'
         ? [
+            ...(lowOcrCleanDoc ? ['Low OCR readability — verify issuer name, date, and holder details manually.'] : []),
             'Inspect highlighted ELA heatmap regions around names, grades, dates, and signatures.',
             'Request the original issuer-signed PDF rather than a re-compressed photo.',
           ]
@@ -358,13 +440,13 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
             'Download the PDF verification report documenting the detected tampering signals.',
           ];
 
-  const explanationEn = `${status.replace(/_/g, ' ')} (${trustScore}%): Certificate "${input.fileName}" (${input.width}×${input.height} px, ${sizeKb} KB, SHA-256 ${input.sha256.slice(0, 10)}…) matched ${keywordHits.length} keywords (${wordCount} OCR words) with mean ELA ${input.meanEla} / ${input.hotspotBlocks} hotspot block(s)${input.editingTools.length ? ` and detected editing tool(s): ${input.editingTools.join(', ')}` : ''}.`;
+  const explanationEn = `${status.replace(/_/g, ' ')} (${trustScore}%): Certificate "${input.fileName}" (${input.width}×${input.height} px, ${sizeKb} KB, SHA-256 ${input.sha256.slice(0, 10)}…) matched ${keywordHits.length} keywords (${wordCount} OCR words) with mean ELA ${input.meanEla} / ${input.hotspotBlocks} hotspot block(s)${input.editingTools.length ? ` and metadata tool(s): ${input.editingTools.join(', ')}` : ''}${highRiskSignals.length === 1 && !authoritativeRevoked ? ' (kept out of HIGH_RISK: only 1 signal present)' : ''}.`;
   const explanationTa =
     status === 'VERIFIED'
-      ? `Verified (${trustScore}%): "${input.fileName}" (${input.width}×${input.height} px) genuine-a irukku — ${keywordHits.length} certificate keywords match aachu, ELA ${input.meanEla} clean.`
+      ? `Verified (${trustScore}%): "${input.fileName}" (${input.width}×${input.height} px) genuine-a irukku — ${keywordHits.length} keywords, ELA ${input.meanEla} clean.`
       : status === 'SUSPICIOUS'
-        ? `Sandhegam (${trustScore}%): "${input.fileName}"-la ELA ${input.meanEla} / ${input.hotspotBlocks} hotspots irukku. Original issuer PDF check pannunga.`
-        : `Echarikkai! High Risk (${trustScore}%): "${input.fileName}"${input.editingTools.length ? `-la ${input.editingTools.join(', ')} editing trace` : ` tampered/revoked risk`}. Accept pannadheenga.`;
+        ? `Sandhegam (${trustScore}%): "${input.fileName}" — manual-a verify pannunga (ELA ${input.meanEla}, ${input.hotspotBlocks} hotspots${lowOcrCleanDoc ? ', low OCR' : ''}).`
+        : `Echarikkai! High Risk (${trustScore}%): "${input.fileName}" — ${highRiskSignals.join(' + ')}. Accept pannadheenga.`;
 
   return {
     rejected: false,
@@ -372,6 +454,8 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
     status,
     keywordHits,
     wordCount,
+    scoreBreakdown,
+    highRiskSignals,
     findings,
     reasons,
     suggestions,
@@ -1225,6 +1309,8 @@ export async function localVerifyCertificate(
       hotspotBlocks: ela.hotspotBlocks,
       hotspotPct: ela.hotspotPct,
       editingToolsDetected: editingTools,
+      scoreBreakdown: scored.scoreBreakdown,
+      highRiskSignals: scored.highRiskSignals,
       maskPii,
       maskedPreviewBase64,
       rejectedAsNonCert: scored.rejected,

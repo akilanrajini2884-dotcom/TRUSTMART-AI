@@ -402,6 +402,54 @@ export function CertVerify() {
                 </div>
               )}
 
+              {/* Transparent Score Breakdown (+/-) */}
+              {Array.isArray(result.report.metadataJson?.scoreBreakdown) &&
+                (result.report.metadataJson!.scoreBreakdown as Array<{ label: string; points: number; detail: string }>).length > 0 && (
+                  <div className="saas-card space-y-2.5 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
+                        Score Adjustment Breakdown (+ / −)
+                      </h3>
+                      <span className="font-mono text-[10px] text-[#64748B] dark:text-slate-400">
+                        HIGH_RISK requires ≥2 independent signals or revoked record
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {(result.report.metadataJson!.scoreBreakdown as Array<{ label: string; points: number; detail: string }>).map(
+                        (item, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#F9FAFB] px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#0B0F14]"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-bold text-[#1E293B] dark:text-[#F8FAFC]">
+                                {item.label}
+                              </div>
+                              <div className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                                {item.detail}
+                              </div>
+                            </div>
+                            <span
+                              className={[
+                                'shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold',
+                                item.points > 0
+                                  ? 'status-verified'
+                                  : item.points < 0
+                                    ? item.points <= -20
+                                      ? 'status-high-risk'
+                                      : 'status-suspicious'
+                                    : 'border-slate-200 bg-slate-100 text-[#475569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+                              ].join(' ')}
+                            >
+                              {item.points > 0 ? `+${item.points}` : `${item.points}`}
+                            </span>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                )}
+
               {/* Findings */}
               <div className="saas-card space-y-2 p-5">
                 <h3 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#65A30D] dark:text-[#A3E635]">
