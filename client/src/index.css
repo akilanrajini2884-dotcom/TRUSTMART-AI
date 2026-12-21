@@ -100,7 +100,7 @@
     @apply lime-pill font-mono text-[11px];
   }
 
-  /* Dark Utility Pill (e.g. Navbar Passport CTA) */
+  /* Dark Utility Pill */
   .saas-btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#1E293B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#0F172A] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#A3E635] dark:text-[#111827] dark:shadow-[0_10px_24px_-6px_rgba(163,230,53,0.45)] dark:hover:bg-[#BEF264];
   }

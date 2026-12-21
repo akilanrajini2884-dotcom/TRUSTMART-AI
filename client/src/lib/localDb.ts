@@ -497,7 +497,7 @@ function buildInitialReports(): VerificationLogRecord[] {
         },
       ],
       reasons: ['Serial prefix and SKU match the official Apple catalog record.'],
-      suggestions: ['Keep your Digital Trust Passport QR code for future resale proof.'],
+      suggestions: ['Download the PDF verification report for warranty and resale proof.'],
       explanationEn: 'Verified & Authentic (95%): Apple AirPods Pro 2 matched official catalog.',
       explanationTa: 'Nalla result! Apple AirPods Pro 2 verified (95%).',
       elaHeatmapBase64: null,

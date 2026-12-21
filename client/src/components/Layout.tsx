@@ -53,9 +53,6 @@ export function Layout({ children }: LayoutProps) {
             <Link to="/reports" className="hover:text-[#65A30D] dark:hover:text-[#A3E635]">
               Reports History
             </Link>
-            <Link to="/passport/latest" className="hover:text-[#65A30D] dark:hover:text-[#A3E635]">
-              Digital Passport
-            </Link>
           </div>
           <span className="font-semibold text-[#65A30D] dark:text-[#A3E635]">
             Verify Authenticity. Detect Fraud. Build Digital Trust.

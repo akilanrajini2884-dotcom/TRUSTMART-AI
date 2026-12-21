@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   Suspense,
   useCallback,
@@ -238,7 +238,7 @@ export const DEFAULT_HOTSPOTS: Record<ViewerModelType, ViewerHotspot[]> = {
       position: [0, 0.15, 0.35],
       explodedOffset: [0, 0.1, 0.45],
       checkTip:
-        'Backed by SHA-256 product hashes and tamper-evident digital passport verification.',
+        'Backed by SHA-256 product hashes and tamper-evident verification reports.',
     },
     {
       id: 'sh-ring',

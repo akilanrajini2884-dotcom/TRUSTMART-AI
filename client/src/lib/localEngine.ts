@@ -343,7 +343,7 @@ export function scoreCertificateSignals(input: CertificateScoreInput): Certifica
     status === 'VERIFIED'
       ? [
           `Fingerprint SHA-256 (${input.sha256.slice(0, 12)}…) verified & stored uniquely.`,
-          'Save the minted Digital Trust Passport QR for employer verification.',
+          'Download the full PDF verification report for employer verification.',
         ]
       : status === 'SUSPICIOUS'
         ? [
@@ -472,7 +472,7 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
       reasons,
       suggestions: [
         `Switch reference dropdown to "Auto-Identify Any Product / 3D Model" or pick the correct brand/product.`,
-        'Do NOT mint a Digital Trust Passport for a mismatched item.',
+        'Do NOT mark a mismatched item as verified.',
       ],
       explanationEn: `HIGH RISK (${mismatchScore}%): CRITICAL OBJECT MISMATCH — AI identified "${classification.topLabel}" (${classification.confidence}%), which does not match selected reference "${referenceProduct.name}".`,
       explanationTa: `Echarikkai! HIGH RISK (${mismatchScore}%): AI "${classification.topLabel}" (${classification.confidence}%) nu detect pannuchu, aana neenga "${referenceProduct.name}" select pannirukeenga. Match aagala!`,
@@ -614,7 +614,7 @@ export function scoreProductOrModel3dSignals(input: ProductScoreInput): ProductS
     reasons,
     suggestions:
       status === 'VERIFIED'
-        ? ['Keep your Digital Trust Passport QR code for warranty and resale proof.']
+        ? ['Download the PDF verification report for warranty and resale proof.']
         : ['Verify packaging serial markings and purchase only from authorized dealers.'],
     explanationEn: `${status.replace(/_/g, ' ')} (${trustScore}%): Identified "${detectedName}" (${classification.confidence}% confidence) from "${input.fileName}"${is3d ? ` (${meshStats!.triangles.toLocaleString()} triangles, ${meshStats!.vertices.toLocaleString()} vertices, ${meshStats!.meshes} meshes)` : ` (${input.width}×${input.height} px)`}.`,
     explanationTa: `${status} (${trustScore}%): AI "${detectedName}" (${classification.confidence}%) nu identify pannuchu ("${input.fileName}").${is3d ? ` ${meshStats!.triangles.toLocaleString()} triangles, ${meshStats!.meshes} meshes verified.` : ''}`,
@@ -1446,7 +1446,7 @@ export async function localVerifyQrSerial(payload: {
     reasons: findings.map((f) => f.detail),
     suggestions:
       status === 'VERIFIED'
-        ? ['Share the minted Digital Trust Passport link for instant proof.']
+        ? ['Download the PDF verification report for instant sharing and proof.']
         : ['Confirm directly with the brand or issuing institution.'],
     explanationEn: `${status.replace(/_/g, ' ')} (${score}%): Identifier "${code}" checked against TrustedProduct & TrustedCertificate registry.`,
     explanationTa: `${status} (${score}%): "${code}" database-oda check pannappattadhu.`,

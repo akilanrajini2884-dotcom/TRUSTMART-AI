@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight,
   Box,
   FileCheck2,
   FileSearch,
@@ -61,7 +60,6 @@ export function Navbar() {
   const { settings, toggleTheme, drawerOpen, openDrawer } = useSettings();
   const isDark = settings.theme === 'dark';
   const { pathname } = useLocation();
-  const passportActive = pathname.startsWith('/passport');
 
   return (
     <header className="sticky top-0 z-50 select-none border-b border-slate-200/70 bg-[#F9FAFB]/95 pt-[env(safe-area-inset-top)] md:bg-[#F9FAFB]/85 md:backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#0B0F14]/95 md:dark:bg-[#0B0F14]/85">
@@ -132,8 +130,8 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right: Clean Theme Toggle Pill + Deep Charcoal Passport CTA */}
-        <div className="flex items-center gap-2.5">
+        {/* Right: Clean Theme Toggle Pill */}
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={toggleTheme}
@@ -143,15 +141,6 @@ export function Navbar() {
           >
             {isDark ? <Sun className="h-4 w-4 text-[#A3E635]" /> : <Moon className="h-4 w-4" />}
           </button>
-
-          <Link
-            to="/passport/latest"
-            aria-current={passportActive ? 'page' : undefined}
-            className="hidden items-center gap-2 rounded-full bg-[#1E293B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0F172A] dark:bg-[#A3E635] dark:text-[#111827] dark:hover:bg-[#BEF264] md:inline-flex"
-          >
-            <span>Passport</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
         </div>
       </div>
     </header>

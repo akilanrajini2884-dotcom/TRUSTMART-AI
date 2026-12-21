@@ -1,16 +1,14 @@
-﻿import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  ExternalLink,
   EyeOff,
   FileSearch,
   Loader2,
   Lock,
   ShieldCheck,
-  Stamp,
   Trash2,
   Upload,
   XCircle,
@@ -388,16 +386,6 @@ export function CertVerify() {
                       <span>Open Full Report</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
-                    {result.passport && (
-                      <Link
-                        to={`/passport/${result.passport.passportHash}`}
-                        className="saas-btn-secondary px-4 py-2 text-xs"
-                      >
-                        <Stamp className="h-3.5 w-3.5 text-[#10B981]" />
-                        <span>View Passport</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    )}
                   </div>
                 </div>
               </div>

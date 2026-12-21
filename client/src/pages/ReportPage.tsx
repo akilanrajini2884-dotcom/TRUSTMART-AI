@@ -7,24 +7,20 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   Languages,
   Lightbulb,
   Loader2,
   ShieldAlert,
-  Stamp,
   XCircle,
 } from 'lucide-react';
 import { HeatmapCompare } from '../components/HeatmapCompare';
 import { TrustGauge, getOfficialStatusMeta } from '../components/TrustGauge';
 import { useSettings } from '../context/SettingsContext';
 import {
-  createPassport,
   downloadReportPdfBlob,
   extractApiError,
   fetchReportById,
   type ApiDiagnosticError,
-  type DigitalPassportRecord,
   type VerificationLogRecord,
 } from '../services/api';
 import { downloadFullVerificationPdf } from '../utils/pdfReport';
@@ -49,8 +45,6 @@ export function ReportPage() {
   const [explainLang, setExplainLang] = useState<'en' | 'ta'>(settings.defaultLanguage);
   const [copiedId, setCopiedId] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const [minting, setMinting] = useState(false);
-  const [mintedPassport, setMintedPassport] = useState<DigitalPassportRecord | null>(null);
 
   useEffect(() => {
     setExplainLang(settings.defaultLanguage);
@@ -59,7 +53,6 @@ export function ReportPage() {
   useEffect(() => {
     if (!id) {
       setReport(null);
-      setMintedPassport(null);
       setError({ message: 'Missing report ID in route.' });
       setLoading(false);
       return;
@@ -67,14 +60,12 @@ export function ReportPage() {
     let active = true;
     // Immediately clear previous report state when switching /report/:id
     setReport(null);
-    setMintedPassport(null);
     setError(null);
     setLoading(true);
     fetchReportById(id)
       .then((data) => {
         if (!active) return;
         setReport(data);
-        setMintedPassport(data.passports?.[0] ?? null);
       })
       .catch((err) => {
         if (active) setError(extractApiError(err));
@@ -116,28 +107,6 @@ export function ReportPage() {
       await downloadFullVerificationPdf(report);
     } finally {
       setDownloadingPdf(false);
-    }
-  };
-
-  const handleMintPassport = async () => {
-    if (!report) return;
-    setMinting(true);
-    try {
-      const res = await createPassport({
-        reportId: report.id,
-        itemName: report.inputName,
-        brandOrIssuer:
-          typeof report.metadataJson?.brand === 'string'
-            ? report.metadataJson.brand
-            : typeof report.metadataJson?.issuerName === 'string'
-              ? report.metadataJson.issuerName
-              : 'TRUSTMARK Verified',
-      });
-      setMintedPassport(res.passport);
-    } catch {
-      // Keep UI graceful
-    } finally {
-      setMinting(false);
     }
   };
 
@@ -222,27 +191,6 @@ export function ReportPage() {
             )}
             <span>Download PDF Report</span>
           </button>
-
-          {mintedPassport ? (
-            <Link
-              to={`/passport/${mintedPassport.passportHash}`}
-              className="saas-btn-primary px-4 py-2.5 text-xs"
-            >
-              <Stamp className="h-4 w-4 text-[#A3E635]" />
-              <span>View Digital Passport</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-          ) : report.status === 'VERIFIED' ? (
-            <button
-              type="button"
-              disabled={minting}
-              onClick={() => void handleMintPassport()}
-              className="saas-btn-primary px-4 py-2.5 text-xs"
-            >
-              <Stamp className="h-4 w-4 text-[#A3E635]" />
-              <span>{minting ? 'Minting…' : 'Mint Passport'}</span>
-            </button>
-          ) : null}
         </div>
       </div>
 

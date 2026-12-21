@@ -81,7 +81,7 @@ const WORKFLOW_STEPS = [
   { step: '03', title: 'AI Analysis', desc: 'MobileNet, ELA & OCR', icon: Cpu },
   { step: '04', title: 'DB Lookup', desc: 'Indexed registry match', icon: Database },
   { step: '05', title: 'Risk Score', desc: 'Weighted 0–100% verdict', icon: Sparkles },
-  { step: '06', title: 'Report & QR', desc: 'PDF audit & Passport', icon: FileCheck2 },
+  { step: '06', title: 'Report & PDF', desc: 'PDF audit & History', icon: FileCheck2 },
 ] as const;
 
 const FEATURE_CARDS = [
@@ -116,9 +116,9 @@ const FEATURE_CARDS = [
     icon: Gauge,
   },
   {
-    title: 'Digital Passports',
-    desc: 'Tamper-proof SHA-256 verification cards with shareable QR resale proof.',
-    to: '/passport/latest',
+    title: 'Detailed PDF Reports',
+    desc: 'Export full SHA-256 verification audits with findings, scores & explanations.',
+    to: '/reports',
     icon: FileCheck2,
   },
 ] as const;
@@ -459,7 +459,7 @@ export function Home() {
             </h2>
           </div>
           <span className="text-xs text-[#64748B] dark:text-slate-400">
-            {stats.totalProducts} trusted products · {stats.totalCertificates} certificates · {stats.totalPassports} passports
+            {stats.totalProducts} trusted products · {stats.totalCertificates} certificates
           </span>
         </div>
 

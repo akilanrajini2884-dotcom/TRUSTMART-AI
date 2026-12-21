@@ -766,7 +766,7 @@ export function parseAndVerifyQrSerial(
         ? ['Do NOT accept this revoked credential.']
         : isExpired
           ? ['Request a renewed active certificate from the issuer.']
-          : ['Share the Digital Trust Passport link with employers for one-click verification.'],
+          : ['Download the full PDF verification report for employer sharing.'],
       explanationEn: `${verdictShort(status)} (${score}%): ${matchedCert.certNumber} issued to ${matchedCert.holderName} by ${matchedCert.issuerName} is ${matchedCert.status}.`,
       explanationTa: `${status} (${score}%): ${matchedCert.certNumber} (${matchedCert.holderName}) status = ${matchedCert.status}.`,
     };

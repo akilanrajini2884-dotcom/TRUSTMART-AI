@@ -6,12 +6,10 @@ import {
   Box,
   Camera,
   CheckCircle2,
-  ExternalLink,
   Image as ImageIcon,
   Loader2,
   ShieldAlert,
   ShieldCheck,
-  Stamp,
   Trash2,
   Upload,
   XCircle,
@@ -505,16 +503,6 @@ export function ProductVerify() {
                       <span>View Full Report</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
-                    {result.passport && !isMismatch && (
-                      <Link
-                        to={`/passport/${result.passport.passportHash}`}
-                        className="saas-btn-secondary px-4 py-2 text-xs"
-                      >
-                        <Stamp className="h-3.5 w-3.5 text-[#10B981]" />
-                        <span>Passport</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    )}
                   </div>
                 </div>
               </div>

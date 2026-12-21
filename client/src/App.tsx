@@ -20,9 +20,6 @@ const ReportsPage = lazy(() =>
 const ReportPage = lazy(() =>
   import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })),
 );
-const PassportPage = lazy(() =>
-  import('./pages/PassportPage').then((m) => ({ default: m.PassportPage })),
-);
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -105,7 +102,8 @@ export function App() {
                 <Route path="/verify/qr" element={<QrVerify />} />
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/report/:id" element={<ReportPage />} />
-                <Route path="/passport/:hash" element={<PassportPage />} />
+                <Route path="/passport" element={<Navigate to="/reports" replace />} />
+                <Route path="/passport/*" element={<Navigate to="/reports" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
